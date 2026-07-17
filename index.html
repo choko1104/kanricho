@@ -1,0 +1,2702 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理簿 - ヘルパー業務委託管理</title>
+<style>
+:root {
+  --bg: #F0F4F8;
+  --surface: #FFFFFF;
+  --surface2: #E8EFF6;
+  --primary: #2563A8;
+  --primary-light: #3B82C4;
+  --accent: #10B981;
+  --accent-red: #EF4444;
+  --accent-yellow: #F59E0B;
+  --accent-purple: #8B5CF6;
+  --text: #1E293B;
+  --text-muted: #64748B;
+  --border: #CBD5E1;
+  --shadow: 0 2px 8px rgba(37,99,168,0.08);
+  --radius: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Hiragino Sans','Meiryo',sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* LOGIN */
+#loginScreen { min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#1E3A5F 0%,#2563A8 60%,#3B82C4 100%); }
+.login-card { background:#fff; border-radius:16px; padding:40px 36px; width:340px; box-shadow:0 8px 32px rgba(0,0,0,0.2); }
+.login-card h1 { font-size:22px; font-weight:700; color:var(--primary); margin-bottom:4px; }
+.login-card p { font-size:13px; color:var(--text-muted); margin-bottom:28px; }
+.login-card label { font-size:12px; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px; margin-top:14px; }
+.login-card input,.login-card select { width:100%; padding:10px 12px; border:1.5px solid var(--border); border-radius:8px; font-size:14px; outline:none; }
+.login-card input:focus,.login-card select:focus { border-color:var(--primary); }
+.login-btn { width:100%; margin-top:22px; padding:12px; background:var(--primary); color:#fff; border:none; border-radius:8px; font-size:15px; font-weight:700; cursor:pointer; }
+.login-btn:hover { background:var(--primary-light); }
+.login-error { color:var(--accent-red); font-size:12px; margin-top:8px; display:none; }
+
+/* APP */
+#app { display:none; }
+.header { background:var(--primary); color:#fff; padding:0 20px; height:54px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 8px rgba(0,0,0,0.15); position:sticky; top:0; z-index:100; }
+.header-title { font-size:17px; font-weight:700; }
+.header-right { display:flex; align-items:center; gap:12px; }
+.user-badge { background:rgba(255,255,255,0.2); padding:4px 12px; border-radius:20px; font-size:13px; }
+.logout-btn { background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3); color:#fff; padding:4px 12px; border-radius:6px; font-size:12px; cursor:pointer; }
+
+/* TABS */
+.tab-nav { display:flex; background:var(--surface); border-bottom:2px solid var(--border); overflow-x:auto; }
+.tab-btn { padding:12px 16px; border:none; background:none; font-size:13px; font-weight:600; color:var(--text-muted); cursor:pointer; white-space:nowrap; border-bottom:3px solid transparent; margin-bottom:-2px; }
+.tab-btn.active { color:var(--primary); border-bottom-color:var(--primary); }
+
+.main { padding:16px; max-width:980px; margin:0 auto; }
+.section { display:none; }
+.section.active { display:block; }
+
+/* CARDS */
+.card { background:var(--surface); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; margin-bottom:14px; }
+.card-title { font-size:12px; font-weight:700; color:var(--text-muted); margin-bottom:12px; text-transform:uppercase; letter-spacing:0.06em; }
+
+/* KPI */
+.kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin-bottom:14px; }
+.kpi { background:var(--surface); border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow); border-left:4px solid var(--primary); }
+.kpi.green { border-left-color:var(--accent); }
+.kpi.red { border-left-color:var(--accent-red); }
+.kpi.yellow { border-left-color:var(--accent-yellow); }
+.kpi.purple { border-left-color:var(--accent-purple); }
+.kpi-label { font-size:11px; color:var(--text-muted); font-weight:600; margin-bottom:4px; }
+.kpi-value { font-size:20px; font-weight:800; }
+.kpi-sub { font-size:11px; color:var(--text-muted); margin-top:2px; }
+
+/* CALENDAR */
+.cal-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.cal-nav h2 { font-size:18px; font-weight:700; }
+.cal-nav-btn { background:var(--surface2); border:none; padding:6px 14px; border-radius:6px; font-size:16px; cursor:pointer; color:var(--primary); font-weight:700; }
+.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+.cal-weekday { text-align:center; font-size:11px; font-weight:700; color:var(--text-muted); padding:6px 0; }
+.cal-day { background:var(--surface); border-radius:8px; min-height:72px; padding:6px; cursor:pointer; border:1.5px solid transparent; transition:border 0.15s,background 0.15s; }
+.cal-day:hover { border-color:var(--primary); background:#EFF6FF; }
+.cal-day.today { border-color:var(--primary); background:#EFF6FF; }
+.cal-day.selected { border-color:var(--primary); background:#DBEAFE; }
+.cal-day.empty { background:none; cursor:default; border:none; }
+.day-num { font-size:12px; font-weight:700; margin-bottom:3px; }
+.day-num.sunday { color:#EF4444; }
+.day-num.saturday { color:#2563A8; }
+.day-bars { display:flex; flex-direction:column; gap:2px; margin-top:2px; }
+.day-bar { display:flex; align-items:center; gap:3px; }
+.day-bar-line { width:3px; border-radius:2px; flex-shrink:0; align-self:stretch; min-height:14px; }
+.day-bar-label { font-size:9px; font-weight:600; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; line-height:1.3; }
+
+/* TIMETREE-STYLE DAY VIEW */
+.tt-entry { display:flex; align-items:stretch; gap:12px; padding:12px 4px; border-bottom:1px solid var(--border); cursor:pointer; transition:background 0.12s; border-radius:6px; }
+.tt-entry:last-child { border-bottom:none; }
+.tt-entry:hover { background:#F8FAFC; }
+.tt-time { width:46px; flex-shrink:0; display:flex; flex-direction:column; align-items:flex-end; padding-top:2px; }
+.tt-time-start { font-size:14px; font-weight:700; color:var(--text); line-height:1.2; }
+.tt-time-end { font-size:12px; color:var(--text-muted); line-height:1.4; }
+.tt-bar { width:4px; border-radius:2px; flex-shrink:0; }
+.tt-body { flex:1; min-width:0; }
+.tt-title { font-size:16px; font-weight:700; color:var(--text); margin-bottom:3px; }
+.tt-sub { font-size:13px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tt-report { font-size:12px; color:#5B21B6; background:#F5F3FF; border-radius:5px; padding:5px 8px; margin-top:6px; }
+.tt-status-completed { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px; background:#D1FAE5; color:#065F46; margin-top:5px; }
+.tt-status-pending { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px; background:#FEF3C7; color:#92400E; margin-top:5px; }
+.tt-status-cancelled { display:inline-block; font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px; background:#F1F5F9; color:#64748B; margin-top:5px; }
+.tt-no-time { font-size:13px; color:var(--text-muted); width:46px; flex-shrink:0; padding-top:2px; text-align:right; }
+
+/* FORMS */
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.form-group { display:flex; flex-direction:column; gap:4px; }
+.form-group.full { grid-column:1/-1; }
+.form-group label { font-size:12px; font-weight:600; color:var(--text-muted); }
+.form-group input,.form-group select,.form-group textarea { padding:9px 12px; border:1.5px solid var(--border); border-radius:8px; font-size:14px; outline:none; font-family:inherit; transition:border 0.2s; }
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus { border-color:var(--primary); }
+
+/* BUTTONS */
+.btn { padding:10px 20px; border-radius:8px; border:none; font-size:14px; font-weight:700; cursor:pointer; transition:opacity 0.2s; font-family:inherit; }
+.btn:hover { opacity:0.85; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-accent { background:var(--accent); color:#fff; }
+.btn-danger { background:var(--accent-red); color:#fff; }
+.btn-ghost { background:var(--surface2); color:var(--text); }
+.btn-sm { padding:5px 11px; font-size:12px; }
+
+/* TABLE */
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th { background:var(--surface2); padding:9px 12px; text-align:left; font-size:11px; font-weight:700; color:var(--text-muted); white-space:nowrap; }
+td { padding:9px 12px; border-bottom:1px solid var(--border); vertical-align:middle; }
+tr:hover td { background:#F8FAFC; }
+.badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:700; }
+.badge-green { background:#D1FAE5; color:#065F46; }
+.badge-blue { background:#DBEAFE; color:#1E40AF; }
+.badge-red { background:#FEE2E2; color:#991B1B; }
+.badge-purple { background:#EDE9FE; color:#5B21B6; }
+.badge-yellow { background:#FEF3C7; color:#92400E; }
+
+/* HELPER LIST */
+.helper-list { display:flex; flex-direction:column; gap:10px; }
+.helper-item { display:flex; align-items:center; gap:12px; padding:12px; background:var(--surface2); border-radius:8px; }
+.helper-avatar { width:38px; height:38px; border-radius:50%; background:var(--primary); color:#fff; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; flex-shrink:0; }
+
+/* CLIENT LIST */
+.client-item { display:flex; align-items:flex-start; gap:12px; padding:14px; background:var(--surface2); border-radius:8px; margin-bottom:10px; }
+.client-icon { width:38px; height:38px; border-radius:50%; background:var(--accent-purple); color:#fff; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; flex-shrink:0; }
+.client-info { flex:1; }
+.client-name { font-size:15px; font-weight:700; }
+.client-detail { font-size:12px; color:var(--text-muted); margin-top:2px; }
+
+/* DAY RECORDS */
+.record-item { display:flex; align-items:flex-start; gap:10px; padding:12px; border-radius:8px; background:var(--surface2); margin-bottom:8px; }
+.record-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; margin-top:4px; }
+.record-info { flex:1; min-width:0; }
+.record-name { font-size:13px; font-weight:700; }
+.record-detail { font-size:12px; color:var(--text-muted); margin-top:2px; }
+.record-report { font-size:12px; color:var(--text); background:#fff; border-radius:6px; padding:6px 8px; margin-top:6px; border-left:3px solid var(--accent-purple); }
+.record-amount { text-align:right; flex-shrink:0; }
+.record-sales { font-size:13px; font-weight:700; color:var(--primary); }
+.record-commission { font-size:12px; color:var(--accent-red); }
+.record-profit { font-size:11px; color:var(--accent); font-weight:700; }
+
+/* INNER TABS */
+.inner-tabs { display:flex; gap:6px; margin-bottom:16px; flex-wrap:wrap; }
+.inner-tab { padding:7px 16px; border-radius:20px; border:1.5px solid var(--border); background:var(--surface); font-size:13px; font-weight:600; color:var(--text-muted); cursor:pointer; }
+.inner-tab.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+
+/* MODAL */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.45); display:none; align-items:center; justify-content:center; z-index:200; }
+.modal-overlay.open { display:flex; }
+.modal { background:#fff; border-radius:14px; padding:24px; width:92%; max-width:500px; max-height:92vh; overflow-y:auto; box-shadow:0 20px 60px rgba(0,0,0,0.25); }
+.modal-title { font-size:17px; font-weight:700; margin-bottom:18px; }
+.modal-footer { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; }
+
+/* SECTION LABEL */
+.section-label { font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.06em; padding:8px 0 4px; border-top:1px solid var(--border); margin-top:12px; margin-bottom:6px; grid-column:1/-1; }
+
+/* STATUS BADGE */
+.status-active { background:#D1FAE5; color:#065F46; }
+.status-ended { background:#F1F5F9; color:#64748B; }
+
+/* PROFIT BAR */
+.profit-bar-wrap { background:var(--border); border-radius:4px; height:6px; margin-top:6px; }
+.profit-bar { background:var(--accent); border-radius:4px; height:6px; }
+
+/* REPORT HISTORY */
+.report-thread { border-left:3px solid var(--border); padding-left:12px; margin-top:8px; }
+.report-entry { margin-bottom:10px; }
+.report-meta { font-size:11px; color:var(--text-muted); margin-bottom:2px; }
+.report-text { font-size:13px; }
+
+/* INFO BOX */
+.info-box { background:#FFF7ED; border-left:4px solid var(--accent-yellow); border-radius:8px; padding:12px 14px; font-size:13px; color:#92400E; margin-bottom:14px; }
+
+@media(max-width:600px) {
+  .form-grid { grid-template-columns:1fr; }
+  .kpi-value { font-size:18px; }
+  .cal-day { min-height:54px; }
+  .modal { padding:16px; }
+  .record-item { flex-wrap:wrap; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <h1>📋 管理簿</h1>
+    <p>ヘルパー業務委託 一元管理</p>
+    <label>ログイン名</label>
+    <select id="loginUser">
+      <option value="">選択してください</option>
+      <option value="admin">管理者</option>
+    </select>
+    <label>パスワード</label>
+    <input type="password" id="loginPass" placeholder="パスワードを入力" onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="login-error" id="loginError">ログイン情報が正しくありません</div>
+    <button class="login-btn" onclick="doLogin()">ログイン</button>
+    <p style="margin-top:14px;font-size:11px;color:#94a3b8;">※ヘルパーの方はIDを管理者から受け取ってください</p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="header">
+    <div class="header-title">📋 管理簿</div>
+    <div class="header-right">
+      <div class="user-badge" id="userBadge">管理者</div>
+      <button class="logout-btn admin-only" onclick="openBackupModal()" style="background:rgba(16,185,129,0.25);border-color:rgba(16,185,129,0.5);">💾 保存</button>
+      <button class="logout-btn admin-only" onclick="triggerRestore()" style="background:rgba(245,158,11,0.25);border-color:rgba(245,158,11,0.5);">📂 復元</button>
+      <button class="logout-btn" onclick="doLogout()">ログアウト</button>
+    </div>
+  </div>
+  <!-- 復元用の隠しinput -->
+  <input type="file" id="restoreInput" accept=".json" style="display:none;" onchange="restoreFromFile(this)">
+
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab(this,'calendar')">📅 カレンダー</button>
+    <button class="tab-btn" onclick="switchTab(this,'list')">📋 一覧</button>
+    <button class="tab-btn" onclick="switchTab(this,'summary')">📊 集計</button>
+    <button class="tab-btn admin-only" onclick="switchTab(this,'clients')">👥 顧客一覧</button>
+    <button class="tab-btn admin-only" onclick="switchTab(this,'helpers')">👥 ヘルパー</button>
+  </div>
+
+  <div class="main">
+
+    <!-- CALENDAR -->
+    <div id="tab-calendar" class="section active">
+      <div class="kpi-grid" id="monthKpis"></div>
+      <div class="card">
+        <div class="cal-nav">
+          <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
+          <h2 id="calTitle"></h2>
+          <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="card" id="dayDetail" style="display:none;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <div style="font-size:16px;font-weight:700;" id="dayDetailTitle">選択日の予定</div>
+          <button class="btn btn-primary btn-sm admin-only" onclick="openRecordModal()">＋ 追加</button>
+        </div>
+        <div id="dayRecords"></div>
+      </div>
+    </div>
+
+    <!-- LIST -->
+    <div id="tab-list" class="section">
+      <div class="card">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center;">
+          <select id="filterHelper" onchange="renderList()" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;"></select>
+          <select id="filterClient" onchange="renderList()" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;"></select>
+          <input type="month" id="filterMonth" onchange="renderList()" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;">
+          <button class="btn btn-primary btn-sm admin-only" onclick="openRecordModal()">＋ 新規記録</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日付</th>
+                <th>支援先</th>
+                <th>ヘルパー</th>
+                <th>サービス</th>
+                <th>売上</th>
+                <th>🚗交通費(請求)</th>
+                <th>請求合計</th>
+                <th>委託料</th>
+                <th>🚗交通費(支給)</th>
+                <th>報酬合計</th>
+                <th class="admin-only">利益</th>
+                <th>状態</th>
+                <th class="admin-only">操作</th>
+              </tr>
+            </thead>
+            <tbody id="listBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div id="tab-summary" class="section">
+      <div class="inner-tabs">
+        <button class="inner-tab active" onclick="switchInner(this,'summary-monthly')">月次</button>
+        <button class="inner-tab" onclick="switchInner(this,'summary-weekly')">週次</button>
+        <button class="inner-tab" onclick="switchInner(this,'summary-helper')">ヘルパー別</button>
+        <button class="inner-tab admin-only" onclick="switchInner(this,'summary-client')">支援先別</button>
+      </div>
+      <div id="summary-monthly" class="section active">
+        <div class="card">
+          <div class="card-title">月次集計</div>
+          <div class="table-wrap">
+            <table><thead><tr><th>月</th><th>売上</th><th>委託料</th><th>利益</th><th>利益率</th><th>件数</th></tr></thead>
+            <tbody id="monthlyBody"></tbody></table>
+          </div>
+        </div>
+      </div>
+      <div id="summary-weekly" class="section">
+        <div class="card">
+          <div style="margin-bottom:12px;">
+            <select id="weeklyMonthSel" onchange="renderWeekly()" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;"></select>
+          </div>
+          <div class="card-title">週次集計</div>
+          <div class="table-wrap">
+            <table><thead><tr><th>週</th><th>売上</th><th>委託料</th><th>利益</th><th>件数</th></tr></thead>
+            <tbody id="weeklyBody"></tbody></table>
+          </div>
+        </div>
+      </div>
+      <div id="summary-helper" class="section">
+        <div style="margin-bottom:12px;">
+          <input type="month" id="helperSummaryMonth" onchange="renderHelperSummary()" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;">
+        </div>
+        <div id="helperSummaryCards"></div>
+      </div>
+      <div id="summary-client" class="section">
+        <div style="margin-bottom:12px;">
+          <input type="month" id="clientSummaryMonth" onchange="renderClientSummary()" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;">
+        </div>
+        <div id="clientSummaryCards"></div>
+      </div>
+    </div>
+
+    <!-- CLIENTS -->
+    <div id="tab-clients" class="section">
+
+      <!-- 【レイヤー1】顧客一覧 -->
+      <div id="clientsListView">
+        <div style="background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden;">
+          <!-- 検索バー -->
+          <div style="padding:12px 14px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;">
+            <div style="flex:1;position:relative;">
+              <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);">🔍</span>
+              <input type="text" id="clientSearch" oninput="renderClientList()" placeholder="名前で検索…"
+                style="width:100%;padding:8px 10px 8px 34px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;font-family:inherit;">
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openClientModal()">＋ 追加</button>
+          </div>
+          <!-- あいうえお行インデックス -->
+          <div style="display:flex;overflow-x:auto;padding:8px 10px;gap:4px;" id="aiueoIndex"></div>
+        </div>
+        <div id="clientList"></div>
+
+        <!-- カテゴリー管理（折りたたみ） -->
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer;padding:10px 14px;background:var(--surface);border-radius:var(--radius);font-size:13px;font-weight:600;color:var(--text-muted);list-style:none;">⚙️ カテゴリー管理</summary>
+          <div class="card" style="margin-top:6px;">
+            <div id="catManageList" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;"></div>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="newCatName" placeholder="新しいカテゴリー名" style="flex:1;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;">
+              <button class="btn btn-ghost btn-sm" onclick="addCategory()">追加</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- 【レイヤー2】顧客詳細ページ -->
+      <div id="clientDetailView" style="display:none;">
+        <!-- 戻るヘッダー -->
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+          <button onclick="closeClientDetail()" style="background:var(--surface);border:1.5px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;">‹ 一覧に戻る</button>
+          <div style="flex:1;font-size:16px;font-weight:700;" id="clientDetailName"></div>
+          <button class="btn btn-danger btn-sm" onclick="deleteClientFromDetail()">削除</button>
+        </div>
+
+        <!-- 顧客詳細タブ（3つ） -->
+        <div style="background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:14px;">
+          <div style="display:flex;overflow-x:auto;border-bottom:2px solid var(--border);padding:0 4px;" id="clientDetailTabs">
+            <button onclick="switchClientTab(this,'info')" id="clientTab-info"
+              style="padding:12px 14px;border:none;background:none;font-size:13px;font-weight:700;color:var(--primary);border-bottom:3px solid var(--primary);white-space:nowrap;cursor:pointer;flex-shrink:0;margin-bottom:-2px;">📋 情報</button>
+            <button onclick="switchClientTab(this,'medical')" id="clientTab-medical"
+              style="padding:12px 14px;border:none;background:none;font-size:13px;font-weight:600;color:var(--text-muted);border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer;flex-shrink:0;margin-bottom:-2px;">🏥 既往歴・主治医</button>
+            <button onclick="switchClientTab(this,'history')" id="clientTab-history"
+              style="padding:12px 14px;border:none;background:none;font-size:13px;font-weight:600;color:var(--text-muted);border-bottom:3px solid transparent;white-space:nowrap;cursor:pointer;flex-shrink:0;margin-bottom:-2px;">🕐 支援履歴</button>
+          </div>
+        </div>
+
+        <!-- 情報パネル -->
+        <div id="clientPanel-info">
+          <div class="card" id="clientDetailInfo"></div>
+        </div>
+
+        <!-- 既往歴・主治医パネル -->
+        <div id="clientPanel-medical" style="display:none;">
+          <div class="card">
+            <div id="clientMedicalDetail"></div>
+            <button class="btn btn-ghost admin-only" style="width:100%;margin-top:10px;" onclick="openClientModal(selectedClientId);setTimeout(()=>document.getElementById('medicalList').scrollIntoView({behavior:'smooth'}),300)">✏️ 既往歴を編集</button>
+          </div>
+        </div>
+
+        <!-- 履歴パネル -->
+        <div id="clientPanel-history" style="display:none;">
+          <div class="card" style="padding-bottom:8px;">
+            <div style="display:flex;overflow-x:auto;gap:0;margin:-18px -18px 14px;border-bottom:2px solid var(--border);padding:0 14px;" id="clientHistoryTabs"></div>
+            <div style="position:relative;margin-bottom:12px;">
+              <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-muted);">🔍</span>
+              <input type="text" id="historySearch" oninput="renderClientHistory()" placeholder="病院名・内容・メモで検索…"
+                style="width:100%;padding:8px 10px 8px 34px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;font-family:inherit;">
+            </div>
+            <div id="historyCount" style="font-size:12px;color:var(--text-muted);margin-bottom:10px;"></div>
+            <div id="clientHistoryList"></div>
+            <button class="btn btn-primary admin-only" style="width:100%;margin-top:8px;" onclick="openRecordModalForClient()">＋ この顧客の訪問記録を追加</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- HELPERS -->
+    <div id="tab-helpers" class="section">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <div class="card-title" style="margin:0;">登録ヘルパー</div>
+          <button class="btn btn-primary btn-sm" onclick="openHelperModal()">＋ 追加</button>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">☰ を上下にドラッグして並べ替えができます</p>
+        <div class="helper-list" id="helperList"></div>
+      </div>
+      <div class="info-box">
+        ヘルパーのログインID発行後、ログイン名にIDを入力、パスワード「<strong>helper123</strong>」でログインすると自分の委託料・報告のみ閲覧できます。
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- RECORD MODAL -->
+<div class="modal-overlay" id="recordModal">
+  <div class="modal" style="max-width:540px;padding:0;border-radius:16px;overflow:hidden;">
+
+    <!-- タイムツリー風ヘッダー -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);">
+      <button onclick="closeModal('recordModal')" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--accent-yellow);font-weight:700;">✕</button>
+      <div id="recordModalTitle" style="font-size:14px;font-weight:700;color:var(--text-muted);">訪問記録を追加</div>
+      <button onclick="saveRecord()" style="background:var(--surface2);border:1.5px solid var(--border);border-radius:20px;padding:6px 18px;font-size:14px;font-weight:700;cursor:pointer;">保存</button>
+    </div>
+
+    <div style="padding:18px 20px;overflow-y:auto;max-height:80vh;">
+
+      <!-- ヘルパー選択（カラーバー付き） -->
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
+        <div id="recHelperColorDot" style="width:14px;height:14px;border-radius:50%;background:var(--primary);flex-shrink:0;"></div>
+        <select id="recHelper" onchange="updateHelperColor()" style="flex:1;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-weight:600;outline:none;">
+        </select>
+      </div>
+
+      <!-- タイトル行（顧客名 + サービス） -->
+      <div style="margin-bottom:6px;">
+        <label style="font-size:11px;font-weight:700;color:var(--text-muted);">支援先（顧客）</label>
+        <select id="recClient" onchange="onClientSelectChange()" style="width:100%;margin-top:4px;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;">
+          <option value="">選択してください</option>
+        </select>
+        <!-- 新規入力欄（「新規で入力」選択時に表示） -->
+        <div id="recNewClientWrap" style="display:none;margin-top:8px;">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="text" id="recNewClientName" placeholder="顧客名を入力（例：田中 一郎）"
+              style="flex:1;padding:9px 12px;border:1.5px solid var(--accent-yellow);border-radius:8px;font-size:14px;font-weight:600;outline:none;">
+          </div>
+          <div style="font-size:11px;color:var(--accent-yellow);margin-top:4px;font-weight:600;">💡 保存後に顧客一覧へ自動追加されます。詳細は後で編集できます。</div>
+        </div>
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="font-size:11px;font-weight:700;color:var(--text-muted);">サービス内容・ルート等</label>
+        <input type="text" id="recService" placeholder="例：病院→自宅　自車使用" style="width:100%;margin-top:4px;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:15px;font-weight:600;outline:none;">
+      </div>
+
+      <!-- 日時ブロック（タイムツリー風） -->
+      <div style="border:1.5px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px;">
+        <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">開始</div>
+            <input type="date" id="recDate" onchange="syncEndDate()" style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;">
+            <input type="time" id="recStartTime" style="width:100%;margin-top:6px;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:18px;font-weight:700;outline:none;color:var(--text);">
+          </div>
+          <div style="font-size:20px;color:var(--accent-yellow);font-weight:700;padding-top:16px;">›</div>
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">終了</div>
+            <input type="date" id="recEndDate" style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;">
+            <input type="time" id="recEndTime" style="width:100%;margin-top:6px;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:18px;font-weight:700;outline:none;color:var(--text);">
+          </div>
+        </div>
+        <div style="padding-top:10px;border-top:1px solid var(--border);">
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">状態</div>
+          <select id="recStatus" style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;">
+            <option value="completed">✅ 完了</option>
+            <option value="pending">🟡 支援中</option>
+            <option value="cancelled">⬜ キャンセル</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- メモ（タイムツリーの「メモ」欄と同じ） -->
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span style="font-size:18px;">📌</span>
+          <span style="font-size:13px;font-weight:700;color:var(--text-muted);">メモ（訪問先・注意事項・状態など）</span>
+        </div>
+        <textarea id="recNote" rows="4" placeholder="自宅（場所）&#10;病院（場所）&#10;歩行安定　など" style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;font-family:inherit;resize:vertical;"></textarea>
+      </div>
+
+      <!-- 当日報告（タイムツリーの「コメント」代替） -->
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span style="font-size:18px;">💬</span>
+          <span style="font-size:13px;font-weight:700;color:var(--text-muted);">当日報告（支援の様子・特記事項）</span>
+        </div>
+        <textarea id="recReport" rows="3" placeholder="利用者の状態、支援内容の詳細、申し送りなど" style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;font-family:inherit;resize:vertical;"></textarea>
+
+        <!-- 写真添付 -->
+        <div style="margin-top:10px;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <span style="font-size:15px;">📷</span>
+            <span style="font-size:12px;font-weight:700;color:var(--text-muted);">写真添付（複数可）</span>
+            <label style="margin-left:auto;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;">
+              ＋ 写真を選ぶ
+              <input type="file" id="recPhotoInput" accept="image/*" multiple style="display:none;" onchange="addPhotos(this)">
+            </label>
+          </div>
+          <div id="recPhotoPreview" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+        </div>
+      </div>
+
+      <!-- 収支（管理者のみ表示） -->
+      <div class="admin-only" style="border:1.5px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+          <span style="font-size:18px;">💰</span>
+          <span style="font-size:13px;font-weight:700;color:var(--text-muted);">収支（管理者のみ）</span>
+        </div>
+
+        <!-- 請求側 -->
+        <div style="background:#EFF6FF;border-radius:8px;padding:12px;margin-bottom:12px;">
+          <div style="font-size:11px;font-weight:700;color:var(--primary);margin-bottom:10px;">📥 請求（顧客への請求）</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px;">売上（サービス料）円</div>
+              <input type="number" inputmode="numeric" id="recSales" placeholder="0" min="0" oninput="autoCalcCommission()"
+                style="width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:16px;font-weight:800;color:var(--primary);outline:none;background:#fff;">
+            </div>
+            <div>
+              <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px;">🚗 交通費（請求分）円</div>
+              <input type="number" inputmode="numeric" id="recSalesTransport" placeholder="0" min="0" oninput="updateProfitPreview()"
+                style="width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:16px;font-weight:800;color:var(--primary);outline:none;background:#fff;">
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid #BFDBFE;">
+            <span style="font-size:12px;font-weight:700;color:var(--primary);">請求合計</span>
+            <span id="billingTotal" style="font-size:16px;font-weight:800;color:var(--primary);">0円</span>
+          </div>
+        </div>
+
+        <!-- 支払い側 -->
+        <div style="background:#FEF2F2;border-radius:8px;padding:12px;margin-bottom:12px;">
+          <div style="font-size:11px;font-weight:700;color:var(--accent-red);margin-bottom:10px;">📤 支払い（ヘルパーへの報酬）</div>
+          <!-- 委託料率 -->
+          <div style="margin-bottom:10px;">
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:6px;">委託料率（売上に対して）</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button onclick="setRate(0)"   id="rate0"   style="padding:6px 12px;border-radius:8px;border:1.5px solid var(--border);background:#fff;font-size:13px;font-weight:700;cursor:pointer;">0%</button>
+              <button onclick="setRate(50)"  id="rate50"  style="padding:6px 12px;border-radius:8px;border:1.5px solid var(--border);background:#fff;font-size:13px;font-weight:700;cursor:pointer;">50%</button>
+              <button onclick="setRate(70)"  id="rate70"  style="padding:6px 12px;border-radius:8px;border:1.5px solid var(--primary);background:var(--primary);color:#fff;font-size:13px;font-weight:700;cursor:pointer;">70%</button>
+              <button onclick="setRate(100)" id="rate100" style="padding:6px 12px;border-radius:8px;border:1.5px solid var(--border);background:#fff;font-size:13px;font-weight:700;cursor:pointer;">100%</button>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <input type="number" inputmode="numeric" id="recRate" value="70" min="0" max="100" oninput="syncRateButtons();autoCalcCommission()"
+                  style="width:56px;padding:5px 8px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-weight:700;outline:none;text-align:center;background:#fff;">
+                <span style="font-size:13px;font-weight:700;color:var(--text-muted);">%</span>
+              </div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            <div>
+              <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px;">報酬（自動計算）円</div>
+              <input type="number" inputmode="numeric" id="recCommission" placeholder="0" min="0" oninput="updateProfitPreview()"
+                style="width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:15px;font-weight:800;color:var(--accent-red);outline:none;background:#fff;">
+            </div>
+            <div>
+              <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px;">🚗 交通費支給（任意）円</div>
+              <input type="number" inputmode="numeric" id="recTransport" placeholder="0" min="0" oninput="updateProfitPreview()"
+                style="width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:15px;font-weight:800;color:var(--accent-yellow);outline:none;background:#fff;">
+            </div>
+            <div>
+              <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px;">その他（任意）円</div>
+              <input type="number" inputmode="numeric" id="recOtherPayment" placeholder="0" min="0" oninput="updateProfitPreview()"
+                style="width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:15px;font-weight:800;color:var(--accent-purple);outline:none;background:#fff;">
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid #FECACA;">
+            <span style="font-size:12px;font-weight:700;color:var(--accent-red);">報酬合計</span>
+            <span id="paymentTotal" style="font-size:16px;font-weight:800;color:var(--accent-red);">0円</span>
+          </div>
+        </div>
+
+        <!-- 利益プレビュー -->
+        <div id="profitPreview" style="background:var(--surface2);border-radius:8px;padding:12px 14px;font-size:13px;"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- HELPER MODAL -->
+<div class="modal-overlay" id="helperModal">
+  <div class="modal">
+    <div class="modal-title">ヘルパーを登録</div>
+    <div class="form-grid">
+      <div class="form-group full"><label>氏名 *</label><input type="text" id="helperName" placeholder="山田 花子"></div>
+      <div class="form-group full"><label>ログインID（半角英数）*</label><input type="text" id="helperId" placeholder="hanako01"></div>
+      <div class="form-group"><label>電話番号</label><input type="tel" id="helperTel" placeholder="090-0000-0000"></div>
+      <div class="form-group"><label>資格・専門</label><input type="text" id="helperSkill" placeholder="介護福祉士など"></div>
+      <div class="form-group full">
+        <label>カラー</label>
+        <div id="helperColorPicker" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;"></div>
+        <input type="hidden" id="helperColor" value="">
+      </div>
+      <div class="form-group full"><label>備考</label><input type="text" id="helperNote" placeholder="担当エリアなど"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('helperModal')">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveHelper()">登録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLIENT MODAL -->
+<div class="modal-overlay" id="clientModal">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-title" id="clientModalTitle">顧客を登録</div>
+    <div class="form-grid">
+
+      <!-- 基本情報 -->
+      <div class="form-group full"><label>氏名（利用者名）*</label><input type="text" id="clientName" placeholder="佐藤 一郎"></div>
+      <div class="form-group full"><label>ふりがな（あいうえお順の並び替えに使用）</label><input type="text" id="clientYomi" placeholder="さとう いちろう　※カタカナでも可"></div>
+      <div class="form-group full"><label>住所</label><input type="text" id="clientAddr" placeholder="〇〇市〇〇区…"></div>
+      <div class="form-group"><label>電話番号</label><input type="tel" id="clientTel" placeholder="090-0000-0000"></div>
+      <div class="form-group"><label>要介護度</label>
+        <select id="clientCare">
+          <option value="">未設定</option>
+          <option>要支援1</option><option>要支援2</option>
+          <option>要介護1</option><option>要介護2</option><option>要介護3</option><option>要介護4</option><option>要介護5</option>
+        </select>
+      </div>
+      <div class="form-group"><label>担当ヘルパー</label><select id="clientHelper"></select></div>
+      <div class="form-group"><label>契約開始日</label><input type="date" id="clientStart"></div>
+      <div class="form-group"><label>契約終了日</label><input type="date" id="clientEnd"></div>
+
+      <!-- 緊急連絡先 -->
+      <div style="grid-column:1/-1;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;padding:10px 0 4px;border-top:1px solid var(--border);margin-top:6px;">🚨 緊急連絡先</div>
+      <div class="form-group full"><label>氏名</label><input type="text" id="emergencyName" placeholder="佐藤 花子（長女）"></div>
+      <div class="form-group"><label>電話番号</label><input type="tel" id="emergencyTel" placeholder="090-0000-0000"></div>
+      <div class="form-group"><label>住所</label><input type="text" id="emergencyAddr" placeholder="〇〇市〇〇区…"></div>
+
+      <!-- ケアマネ -->
+      <div style="grid-column:1/-1;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;padding:10px 0 4px;border-top:1px solid var(--border);margin-top:6px;">🏢 ケアマネ</div>
+      <div class="form-group full"><label>居宅名</label><input type="text" id="cmOfficeName" placeholder="〇〇居宅介護支援事業所"></div>
+      <div class="form-group"><label>担当者名</label><input type="text" id="cmName" placeholder="田中 太郎"></div>
+      <div class="form-group"><label>電話番号</label><input type="tel" id="cmTel" placeholder="045-000-0000"></div>
+
+      <!-- 利用開始のきっかけ -->
+      <div style="grid-column:1/-1;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;padding:10px 0 4px;border-top:1px solid var(--border);margin-top:6px;">💡 利用開始のきっかけ</div>
+      <div class="form-group full">
+        <textarea id="clientTrigger" rows="3" placeholder="例：ケアマネからの紹介。退院後の生活支援として…"></textarea>
+      </div>
+
+      <!-- 既往歴・主治医 -->
+      <div style="grid-column:1/-1;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;padding:10px 0 4px;border-top:1px solid var(--border);margin-top:6px;">🏥 既往歴・主治医</div>
+      <div style="grid-column:1/-1;" id="medicalList"></div>
+      <div style="grid-column:1/-1;">
+        <button type="button" onclick="addMedicalEntry()" style="width:100%;padding:9px;border:1.5px dashed var(--border);border-radius:8px;background:none;font-size:13px;font-weight:600;color:var(--primary);cursor:pointer;">＋ 病歴を追加</button>
+      </div>
+
+      <!-- 備考 -->
+      <div style="grid-column:1/-1;font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em;padding:10px 0 4px;border-top:1px solid var(--border);margin-top:6px;">📝 備考・注意事項</div>
+      <div class="form-group full">
+        <textarea id="clientNote" rows="2" placeholder="アレルギー、持病、注意事項など"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('clientModal')">キャンセル</button>
+      <button class="btn btn-primary" onclick="saveClient()">登録する</button>
+    </div>
+  </div>
+</div>
+
+<!-- REPORT DETAIL MODAL -->
+<div class="modal-overlay" id="reportModal">
+  <div class="modal">
+    <div class="modal-title" id="reportModalTitle">報告詳細</div>
+    <div id="reportModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('reportModal')">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE OPTIONS MODAL -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal" style="max-width:380px;">
+    <div class="modal-title">🗑️ 削除の範囲を選択</div>
+    <div id="deleteModalInfo" style="background:var(--surface2);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px;"></div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button onclick="execDelete('single')" class="btn btn-ghost" style="text-align:left;padding:12px 16px;">
+        <div style="font-weight:700;">この日だけ削除</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">選択した1件のみ削除します</div>
+      </button>
+      <button onclick="execDelete('after')" class="btn btn-ghost" style="text-align:left;padding:12px 16px;border-color:var(--accent-yellow);">
+        <div style="font-weight:700;color:var(--accent-yellow);">⚠️ この日以降を削除</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">同じ顧客・ヘルパーのこの日以降の記録をすべて削除します</div>
+      </button>
+      <button onclick="execDelete('all')" class="btn btn-ghost" style="text-align:left;padding:12px 16px;border-color:var(--accent-red);">
+        <div style="font-weight:700;color:var(--accent-red);">🚨 この予定をすべて削除</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">同じ顧客・ヘルパーの過去・未来すべての記録を削除します</div>
+      </button>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('deleteModal')">キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<!-- BULK EDIT MODAL -->
+<div class="modal-overlay" id="bulkEditModal">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-title">✏️ この日以降をまとめて変更</div>
+    <div id="bulkEditInfo" style="background:var(--surface2);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px;"></div>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;">変更したい項目だけ入力してください。空欄の項目は変更されません。</p>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>ヘルパー変更</label>
+        <select id="bulkHelper" style="padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;"></select>
+      </div>
+      <div class="form-group">
+        <label>開始時間</label>
+        <input type="time" id="bulkStartTime" style="padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;">
+      </div>
+      <div class="form-group">
+        <label>終了時間</label>
+        <input type="time" id="bulkEndTime" style="padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;">
+      </div>
+      <div class="form-group full">
+        <label>サービス内容</label>
+        <input type="text" id="bulkService" placeholder="変更する場合のみ入力" style="padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;">
+      </div>
+      <div class="form-group full">
+        <label>状態</label>
+        <select id="bulkStatus" style="padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;">
+          <option value="">変更しない</option>
+          <option value="completed">✅ 完了</option>
+          <option value="pending">🟡 支援中</option>
+          <option value="cancelled">⬜ キャンセル</option>
+        </select>
+      </div>
+    </div>
+    <div id="bulkPreview" style="background:var(--surface2);border-radius:8px;padding:10px 14px;margin-top:12px;font-size:13px;"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('bulkEditModal')">キャンセル</button>
+      <button class="btn btn-primary" onclick="execBulkEdit()">✏️ まとめて変更する</button>
+    </div>
+  </div>
+</div>
+
+<!-- REPEAT MODAL -->
+<div class="modal-overlay" id="repeatModal">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-title">🔁 繰り返し設定</div>
+    <div id="repeatTargetInfo" style="background:var(--surface2);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px;"></div>
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <!-- 繰り返しの種類 -->
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">繰り返しの種類</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;" id="repeatTypeButtons">
+          <button onclick="setRepeatType('weekly')" id="rtype-weekly" style="padding:8px 14px;border-radius:8px;border:1.5px solid var(--primary);background:var(--primary);color:#fff;font-size:13px;font-weight:700;cursor:pointer;">毎週</button>
+          <button onclick="setRepeatType('biweekly')" id="rtype-biweekly" style="padding:8px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);font-size:13px;font-weight:600;cursor:pointer;">隔週</button>
+          <button onclick="setRepeatType('monthly')" id="rtype-monthly" style="padding:8px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);font-size:13px;font-weight:600;cursor:pointer;">毎月同日</button>
+          <button onclick="setRepeatType('custom')" id="rtype-custom" style="padding:8px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);font-size:13px;font-weight:600;cursor:pointer;">日付指定</button>
+        </div>
+      </div>
+
+      <!-- 曜日選択（毎週・隔週） -->
+      <div id="repeatDowRow" style="display:block;">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">曜日（複数選択可）</div>
+        <div style="display:flex;gap:5px;" id="repeatDowBtns">
+          ${['日','月','火','水','木','金','土'].map((d,i)=>`<button onclick="toggleDow(${i})" id="dow-${i}" style="width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface2);font-size:13px;font-weight:700;cursor:pointer;">${d}</button>`).join('')}
+        </div>
+      </div>
+
+      <!-- 日付直接指定 -->
+      <div id="repeatCustomRow" style="display:none;">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">作成する日付（複数選択可）</div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <input type="date" id="repeatCustomDate" style="flex:1;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;">
+          <button onclick="addCustomDate()" class="btn btn-ghost btn-sm">追加</button>
+        </div>
+        <div id="customDateList" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+      </div>
+
+      <!-- 期間 -->
+      <div id="repeatRangeRow">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">作成する期間</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;">開始日</div>
+            <input type="date" id="repeatStart" style="width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;">
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:3px;">終了日</div>
+            <input type="date" id="repeatEnd" style="width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;">
+          </div>
+        </div>
+      </div>
+
+      <!-- プレビュー -->
+      <div id="repeatPreview" style="background:var(--surface2);border-radius:8px;padding:10px 14px;font-size:13px;min-height:40px;"></div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('repeatModal')">キャンセル</button>
+      <button class="btn btn-primary" onclick="execRepeat()">🔁 作成する</button>
+    </div>
+  </div>
+</div>
+
+<!-- BACKUP MODAL -->
+<div class="modal-overlay" id="backupModal">
+  <div class="modal" style="max-width:400px;text-align:center;">
+    <div style="font-size:40px;margin-bottom:12px;">💾</div>
+    <div class="modal-title" style="text-align:center;">バックアップを保存</div>
+    <p style="font-size:14px;color:var(--text-muted);margin-bottom:8px;">全データをJSONファイルとして保存します。<br>このファイルを他の端末に送って復元できます。</p>
+    <div id="backupInfo" style="background:var(--surface2);border-radius:8px;padding:12px;margin-bottom:16px;font-size:13px;text-align:left;"></div>
+    <div style="background:#FFF7ED;border-radius:8px;padding:10px 14px;margin-bottom:18px;font-size:12px;color:#92400E;text-align:left;">
+      💡 <strong>使い方</strong><br>
+      iPhone → AirDrop・LINEでMac/iPadに送信<br>
+      Mac/iPad → ファイルを選んで「📂 復元」で読み込む
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-ghost" style="flex:1;" onclick="closeModal('backupModal')">キャンセル</button>
+      <button class="btn btn-accent" style="flex:1;" onclick="doBackup()">💾 保存する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let currentUser = null;
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth();
+let selectedDate = null;
+let editingRecordId = null;
+let editingClientId = null;
+
+let helpers = JSON.parse(localStorage.getItem('kc_helpers') || '[]');
+let records = JSON.parse(localStorage.getItem('kc_records') || '[]');
+let clients = JSON.parse(localStorage.getItem('kc_clients') || '[]');
+let categories = JSON.parse(localStorage.getItem('kc_categories') || '["通院","タクシー","自宅","代行","その他"]');
+let activeCat = 'all'; // currently selected category tab
+
+const COLORS = ['#2563A8','#10B981','#F59E0B','#EF4444','#8B5CF6','#EC4899','#06B6D4','#84CC16','#F97316','#6366F1'];
+
+function save() {
+  localStorage.setItem('kc_helpers', JSON.stringify(helpers));
+  localStorage.setItem('kc_records', JSON.stringify(records));
+  localStorage.setItem('kc_clients', JSON.stringify(clients));
+  localStorage.setItem('kc_categories', JSON.stringify(categories));
+}
+
+function helperColor(id) {
+  const h = helpers.find(h=>h.id===id);
+  if (h?.color) return h.color;
+  const idx = helpers.findIndex(h=>h.id===id);
+  return COLORS[Math.max(idx,0) % COLORS.length];
+}
+
+// ===== LOGIN =====
+function doLogin() {
+  const user = document.getElementById('loginUser').value;
+  const pass = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginError');
+  if (user === 'admin' && pass === 'admin1234') {
+    currentUser = { name:'管理者', role:'admin' };
+  } else {
+    const h = helpers.find(h => h.loginId === user && pass === 'helper123');
+    if (h) { currentUser = { name:h.name, role:'helper', helperId:h.id }; }
+    else { err.style.display='block'; return; }
+  }
+  err.style.display='none';
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('userBadge').textContent = currentUser.name;
+  refreshHelperLoginOptions();
+  applyRole();
+  init();
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('loginPass').value='';
+  document.getElementById('loginUser').value='';
+}
+
+function refreshHelperLoginOptions() {
+  const sel = document.getElementById('loginUser');
+  while (sel.options.length > 2) sel.remove(2);
+  helpers.forEach(h => sel.add(new Option(h.name+'（ヘルパー）', h.loginId)));
+}
+
+function applyRole() {
+  const isAdmin = currentUser.role === 'admin';
+  document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? '' : 'none');
+}
+
+// ===== TABS =====
+function switchTab(btn, name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.main > .section').forEach(s => s.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name==='list') { populateListFilters(); renderList(); }
+  if (name==='summary') { renderMonthlySummary(); populateWeeklyMonthSel(); setDefaultSummaryMonth(); renderHelperSummary(); renderClientSummary(); }
+  if (name==='helpers') renderHelpers();
+  if (name==='clients') { activeCat='all'; renderClients(); }
+}
+
+function switchInner(btn, id) {
+  document.querySelectorAll('.inner-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#tab-summary .section').forEach(s => s.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(id).classList.add('active');
+  if (id==='summary-weekly') renderWeekly();
+  if (id==='summary-helper') renderHelperSummary();
+  if (id==='summary-client') renderClientSummary();
+}
+
+// ===== INIT =====
+function init() {
+  renderCalendar();
+  renderMonthKpis();
+}
+
+// ===== CALENDAR =====
+function changeMonth(d) {
+  currentMonth += d;
+  if (currentMonth > 11) { currentMonth=0; currentYear++; }
+  if (currentMonth < 0)  { currentMonth=11; currentYear--; }
+  renderCalendar();
+  renderMonthKpis();
+  if (selectedDate) {
+    const [y,m] = selectedDate.split('-').map(Number);
+    if (y!==currentYear || m-1!==currentMonth) {
+      selectedDate = null;
+      document.getElementById('dayDetail').style.display='none';
+    }
+  }
+}
+
+function myRecords() {
+  if (currentUser.role === 'helper') return records.filter(r => r.helperId === currentUser.helperId);
+  return records;
+}
+
+function renderMonthKpis() {
+  const ms = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}`;
+  const recs = myRecords().filter(r => r.date.startsWith(ms));
+  const isAdmin = currentUser.role==='admin';
+
+  // 月次集計
+  const mSales   = recs.reduce((s,r) => s+(r.sales||0)+(r.salesTransport||0), 0);
+  const mComm    = recs.reduce((s,r) => s+(r.commission||0)+(r.transport||0)+(r.otherPayment||0), 0);
+  const mProfit  = mSales - mComm;
+  const mPct     = mSales>0 ? Math.round(mProfit/mSales*100) : 0;
+  const mCnt     = recs.length;
+
+  // 日別集計（選択中の日がある場合）
+  let dayHtml = '';
+  if (selectedDate && selectedDate.startsWith(ms)) {
+    const dayRecs = recs.filter(r => r.date===selectedDate);
+    if (dayRecs.length > 0) {
+      const dSales  = dayRecs.reduce((s,r) => s+(r.sales||0)+(r.salesTransport||0), 0);
+      const dComm   = dayRecs.reduce((s,r) => s+(r.commission||0)+(r.transport||0)+(r.otherPayment||0), 0);
+      const dProfit = dSales - dComm;
+      const [,m,d]  = selectedDate.split('-');
+      dayHtml = `
+        <div style="grid-column:1/-1;font-size:11px;font-weight:700;color:var(--text-muted);padding:4px 0 0;border-top:1px solid var(--border);margin-top:4px;">
+          📅 ${parseInt(m)}月${parseInt(d)}日の合計
+        </div>
+        ${isAdmin?`<div class="kpi" style="padding:10px 14px;"><div class="kpi-label">売上</div><div style="font-size:16px;font-weight:800;color:var(--primary);">${fmt(dSales)}円</div></div>`:''}
+        <div class="kpi red" style="padding:10px 14px;"><div class="kpi-label">報酬</div><div style="font-size:16px;font-weight:800;color:var(--accent-red);">${fmt(dComm)}円</div></div>
+        ${isAdmin?`<div class="kpi green" style="padding:10px 14px;"><div class="kpi-label">利益</div><div style="font-size:16px;font-weight:800;color:var(--accent);">${fmt(dProfit)}円</div></div>`:''}
+      `;
+    }
+  }
+
+  document.getElementById('monthKpis').innerHTML = `
+    <div style="display:contents;">
+      ${isAdmin?`<div class="kpi"><div class="kpi-label">${currentMonth+1}月 売上</div><div class="kpi-value">${fmt(mSales)}<span style="font-size:12px;font-weight:400;">円</span></div></div>`:''}
+      <div class="kpi red"><div class="kpi-label">${currentMonth+1}月 報酬</div><div class="kpi-value">${fmt(mComm)}<span style="font-size:12px;font-weight:400;">円</span></div></div>
+      ${isAdmin?`<div class="kpi green"><div class="kpi-label">${currentMonth+1}月 利益</div><div class="kpi-value">${fmt(mProfit)}<span style="font-size:12px;font-weight:400;">円</span></div><div class="kpi-sub">利益率 ${mPct}%　${mCnt}件</div></div>`:''}
+      ${dayHtml}
+    </div>`;
+}
+
+function renderCalendar() {
+  document.getElementById('calTitle').textContent = `${currentYear}年${currentMonth+1}月`;
+  const firstDay = new Date(currentYear,currentMonth,1).getDay();
+  const daysInMonth = new Date(currentYear,currentMonth+1,0).getDate();
+  const todayStr = fmtDate(new Date());
+
+  let html = ['日','月','火','水','木','金','土'].map(d=>`<div class="cal-weekday">${d}</div>`).join('');
+  for (let i=0;i<firstDay;i++) html += `<div class="cal-day empty"></div>`;
+
+  const recs = myRecords();
+  for (let d=1;d<=daysInMonth;d++) {
+    const ds = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayRecs = recs.filter(r=>r.date===ds).sort((a,b)=>(a.startTime||'99:99').localeCompare(b.startTime||'99:99'));
+    const dow = new Date(currentYear,currentMonth,d).getDay();
+    let cls = 'cal-day';
+    if (ds===todayStr) cls+=' today';
+    if (ds===selectedDate) cls+=' selected';
+    const numCls = 'day-num' + (dow===0?' sunday':dow===6?' saturday':'');
+
+    // Show up to 3 entries as colored bars with client/helper name
+    const bars = dayRecs.slice(0,3).map(r => {
+      const color = helperColor(r.helperId);
+      const c = clients.find(c=>c.id===r.clientId);
+      const h = helpers.find(h=>h.id===r.helperId);
+      const label = c ? c.name : (h ? h.name : 'ー');
+      return `<div class="day-bar"><div class="day-bar-line" style="background:${color}"></div><div class="day-bar-label">${label}</div></div>`;
+    }).join('');
+    const more = dayRecs.length > 3 ? `<div style="font-size:9px;color:var(--text-muted);margin-top:1px;">+${dayRecs.length-3}件</div>` : '';
+
+    html += `<div class="${cls}" onclick="selectDay('${ds}')">
+      <div class="${numCls}">${d}</div>
+      ${dayRecs.length>0 ? `<div class="day-bars">${bars}</div>${more}` : ''}
+    </div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+}
+
+function selectDay(ds) {
+  selectedDate = ds;
+  renderCalendar();
+  renderMonthKpis();
+  renderDayDetail(ds);
+}
+
+function renderDayDetail(ds) {
+  const dow = ['日','月','火','水','木','金','土'][new Date(ds).getDay()];
+  const [y,m,d] = ds.split('-');
+  const isAdmin = currentUser.role==='admin';
+
+  // Header title with add button
+  document.getElementById('dayDetailTitle').textContent = `${parseInt(m)}月${parseInt(d)}日（${dow}）の予定`;
+  document.getElementById('dayDetail').style.display='block';
+
+  // Sort by start time
+  const recs = myRecords().filter(r=>r.date===ds)
+    .sort((a,b)=>(a.startTime||'99:99').localeCompare(b.startTime||'99:99'));
+
+  if (recs.length===0) {
+    document.getElementById('dayRecords').innerHTML = `<p style="color:var(--text-muted);font-size:13px;text-align:center;padding:24px 0;">予定はありません${isAdmin?'。「＋ 記録を追加」から登録できます。':''}</p>`;
+    return;
+  }
+
+  document.getElementById('dayRecords').innerHTML = recs.map(r => {
+    const h = helpers.find(h=>h.id===r.helperId);
+    const c = clients.find(c=>c.id===r.clientId);
+    const color = helperColor(r.helperId);
+
+    // Time block
+    const timeBlock = r.startTime
+      ? `<div class="tt-time"><div class="tt-time-start">${r.startTime}</div><div class="tt-time-end">${r.endTime||''}</div></div>`
+      : `<div class="tt-no-time">ー</div>`;
+
+    // Sub-line: helper name + service
+    const subParts = [h?.name, r.service, r.count>1?`${r.count}件`:''].filter(Boolean);
+
+    // Status
+    const statusCls = r.status==='completed'?'tt-status-completed':r.status==='pending'?'tt-status-pending':'tt-status-cancelled';
+    const statusLabel = r.status==='completed'?'完了':r.status==='pending'?'支援中':'ｷｬﾝｾﾙ';
+
+    // Main title = client name or helper name
+    const mainTitle = c ? c.name : (h?.name||'記録');
+
+    return `<div class="tt-entry" onclick="openRecordModal('${r.id}')">
+      ${timeBlock}
+      <div class="tt-bar" style="background:${color}"></div>
+      <div class="tt-body">
+        <div class="tt-title">${mainTitle}</div>
+        <div class="tt-sub">${subParts.join('　')}</div>
+        ${r.report ? `<div class="tt-report">💬 ${r.report}</div>` : ''}
+        <span class="${statusCls}">${statusLabel}</span>
+        ${isAdmin ? `<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+          売上 <span style="color:var(--primary);font-weight:700;">${fmt((r.sales||0)+(r.salesTransport||0))}円</span>
+          　委託料 <span style="color:var(--accent-red);font-weight:700;">${fmt((r.commission||0)+(r.transport||0)+(r.otherPayment||0))}円</span>
+        </div>` : ''}
+      </div>
+      <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:2px;">
+        ${isAdmin ? `
+          <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openRepeatModal('${r.id}')" style="white-space:nowrap;">🔁 繰り返し</button>
+          <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();duplicateRecord('${r.id}')" style="white-space:nowrap;">📋 複製</button>
+          <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openBulkEditModal('${r.id}')" style="white-space:nowrap;color:var(--accent-yellow);">✏️ 以降を変更</button>
+          <button class="btn btn-danger btn-sm" onclick="event.stopPropagation();openDeleteModal('${r.id}')">🗑️ 削除</button>
+        ` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===== RECORD MODAL =====
+function openRecordModal(id=null) {
+  editingRecordId = id;
+  document.getElementById('recordModalTitle').textContent = id ? '記録を編集' : '訪問記録を追加';
+  populateHelperSelect('recHelper');
+  populateClientSelect('recClient');
+
+  if (id) {
+    const r = records.find(r=>r.id===id);
+    document.getElementById('recDate').value = r.date;
+    document.getElementById('recHelper').value = r.helperId;
+    document.getElementById('recClient').value = r.clientId||'';
+    document.getElementById('recService').value = r.service||'';
+    document.getElementById('recStartTime').value = r.startTime||'';
+    document.getElementById('recEndDate').value = r.endDate||r.date||'';
+    document.getElementById('recEndTime').value = r.endTime||'';
+    document.getElementById('recStatus').value = r.status||'completed';
+    document.getElementById('recReport').value = r.report||'';
+    document.getElementById('recSales').value = r.sales||'';
+    document.getElementById('recSalesTransport').value = r.salesTransport||'';
+    document.getElementById('recCommission').value = r.commission||'';
+    document.getElementById('recTransport').value  = r.transport||'';
+    document.getElementById('recOtherPayment').value = r.otherPayment||'';
+    document.getElementById('recNote').value = r.note||'';
+    const savedRate = r.sales>0 ? Math.round(r.commission/r.sales*100) : 70;
+    document.getElementById('recRate').value = savedRate;
+    syncRateButtons();
+    recPhotos = r.photos ? [...r.photos] : [];
+    renderPhotoPreview();
+  } else {
+    document.getElementById('recDate').value = selectedDate || fmtDate(new Date());
+    document.getElementById('recService').value='';
+    document.getElementById('recStartTime').value='';
+    document.getElementById('recEndTime').value='';
+    document.getElementById('recStatus').value='completed';
+    document.getElementById('recReport').value='';
+    document.getElementById('recSales').value='';
+    document.getElementById('recSalesTransport').value='';
+    document.getElementById('recCommission').value='';
+    document.getElementById('recTransport').value='';
+    document.getElementById('recOtherPayment').value='';
+    document.getElementById('recNote').value='';
+    document.getElementById('recRate').value=70;
+    syncRateButtons();
+    // 開始日に合わせて終了日をセット
+    const ed = document.getElementById('recEndDate');
+    ed.value = selectedDate || fmtDate(new Date());
+    recPhotos = [];
+    renderPhotoPreview();
+  }
+  updateProfitPreview();
+  document.getElementById('recordModal').classList.add('open');
+}
+
+function autoCalcCommission() {
+  const sales = parseInt(document.getElementById('recSales').value) || 0;
+  const rateEl = document.getElementById('recRate');
+  const rate = rateEl.value === '' ? 70 : parseInt(rateEl.value);
+  document.getElementById('recCommission').value = Math.round(sales * rate / 100);
+  updateProfitPreview();
+}
+
+function setRate(r) {
+  document.getElementById('recRate').value = r;
+  syncRateButtons();
+  autoCalcCommission();
+}
+
+function syncRateButtons() {
+  const r = parseInt(document.getElementById('recRate')?.value)||0;
+  [0,50,70,100].forEach(v => {
+    const btn = document.getElementById('rate'+v);
+    if (!btn) return;
+    if (r === v) {
+      btn.style.background = 'var(--primary)'; btn.style.color = '#fff'; btn.style.borderColor = 'var(--primary)';
+    } else {
+      btn.style.background = '#fff'; btn.style.color = 'var(--text)'; btn.style.borderColor = 'var(--border)';
+    }
+  });
+}
+
+function updateProfitPreview() {
+  const sales   = parseInt(document.getElementById('recSales')?.value)||0;
+  const salesTr = parseInt(document.getElementById('recSalesTransport')?.value)||0;
+  const comm    = parseInt(document.getElementById('recCommission')?.value)||0;
+  const payTr   = parseInt(document.getElementById('recTransport')?.value)||0;
+  const other   = parseInt(document.getElementById('recOtherPayment')?.value)||0;
+  const billing = sales + salesTr;
+  const payment = comm + payTr + other;
+  const profit  = billing - payment;
+  const pct     = billing>0 ? Math.round(profit/billing*100) : 0;
+  const bt = document.getElementById('billingTotal');
+  const pt = document.getElementById('paymentTotal');
+  if (bt) bt.textContent = fmt(billing) + '円';
+  if (pt) pt.textContent = fmt(payment) + '円';
+  const el = document.getElementById('profitPreview');
+  if (!el) return;
+  if (billing>0||payment>0) {
+    el.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:13px;font-weight:700;">利益（請求合計−報酬合計）</span>
+        <span style="font-size:18px;font-weight:800;color:${profit>=0?'var(--accent)':'var(--accent-red)'};">${fmt(profit)}円</span>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:2px;text-align:right;">利益率 ${pct}%</div>`;
+  } else {
+    el.innerHTML = '<span style="color:var(--text-muted);font-size:12px;">金額を入力すると自動計算されます</span>';
+  }
+}
+document.addEventListener('input', e => {
+  if (['recSales','recSalesTransport','recCommission','recTransport'].includes(e.target.id)) updateProfitPreview();
+});
+
+function saveRecord() {
+  const date = document.getElementById('recDate').value;
+  const helperId = document.getElementById('recHelper').value;
+  if (!date||!helperId) { alert('日付とヘルパーを選択してください'); return; }
+
+  // 新規顧客の自動登録
+  let clientId = document.getElementById('recClient').value;
+  if (clientId === '__new__') {
+    const newName = document.getElementById('recNewClientName').value.trim();
+    if (!newName) { alert('顧客名を入力してください'); return; }
+    // 同名チェック
+    const existing = clients.find(c => c.name === newName);
+    if (existing) {
+      clientId = existing.id;
+    } else {
+      const newClient = { id: Date.now().toString()+'c', name: newName, addr:'', tel:'', care:'', helperId: helperId, startDate:'', endDate:'', note:'' };
+      clients.push(newClient);
+      clientId = newClient.id;
+      showToast(`👤 「${newName}」を顧客一覧に追加しました`);
+    }
+  }
+  const rec = {
+    id: editingRecordId || Date.now().toString(),
+    date,
+    helperId,
+    clientId: clientId||null,
+    service: document.getElementById('recService').value,
+    startTime: document.getElementById('recStartTime').value,
+    endTime: document.getElementById('recEndTime').value,
+    count: 1,
+    status: document.getElementById('recStatus').value,
+    report: document.getElementById('recReport').value,
+    sales:         parseInt(document.getElementById('recSales').value)||0,
+    salesTransport:parseInt(document.getElementById('recSalesTransport').value)||0,
+    commission: parseInt(document.getElementById('recCommission').value)||0,
+    transport:  parseInt(document.getElementById('recTransport').value)||0,
+    otherPayment: parseInt(document.getElementById('recOtherPayment').value)||0,
+    note: document.getElementById('recNote').value,
+    photos: [...recPhotos],
+  };
+  if (editingRecordId) {
+    const idx = records.findIndex(r=>r.id===editingRecordId);
+    records[idx] = rec;
+  } else {
+    records.push(rec);
+  }
+  save();
+  closeModal('recordModal');
+  document.getElementById('recNewClientWrap').style.display = 'none';
+  document.getElementById('recNewClientName').value = '';
+  renderCalendar();
+  renderMonthKpis();
+  if (selectedDate) renderDayDetail(selectedDate);
+}
+
+function deleteRecord(id) {
+  if (!confirm('この記録を削除しますか？')) return;
+  records = records.filter(r=>r.id!==id);
+  save();
+  renderCalendar();
+  renderMonthKpis();
+  if (selectedDate) renderDayDetail(selectedDate);
+}
+
+// ===== HELPERS =====
+const HELPER_COLORS = [
+  '#2563A8','#10B981','#F59E0B','#EF4444','#8B5CF6',
+  '#EC4899','#06B6D4','#84CC16','#F97316','#6366F1',
+  '#14B8A6','#F43F5E','#A855F7','#0EA5E9','#22C55E',
+  '#EAB308','#64748B','#7C3AED','#DB2777','#059669'
+];
+
+function renderColorPicker(selectedColor) {
+  const el = document.getElementById('helperColorPicker');
+  if (!el) return;
+  el.innerHTML = HELPER_COLORS.map(c => `
+    <div onclick="selectHelperColor('${c}')" style="
+      width:28px;height:28px;border-radius:50%;background:${c};cursor:pointer;
+      border:3px solid ${c===selectedColor?'#fff':'transparent'};
+      box-shadow:${c===selectedColor?'0 0 0 2px '+c+', 0 0 0 4px #fff':'none'};
+      transition:all 0.15s;
+    "></div>`).join('');
+}
+
+function selectHelperColor(color) {
+  document.getElementById('helperColor').value = color;
+  renderColorPicker(color);
+}
+
+function openHelperModal(id=null) {
+  const fields = ['helperName','helperId','helperTel','helperSkill','helperNote'];
+  if (id) {
+    const h = helpers.find(h=>h.id===id);
+    document.getElementById('helperName').value  = h.name||'';
+    document.getElementById('helperId').value    = h.loginId||'';
+    document.getElementById('helperTel').value   = h.tel||'';
+    document.getElementById('helperSkill').value = h.skill||'';
+    document.getElementById('helperNote').value  = h.note||'';
+    document.getElementById('helperColor').value = h.color||'';
+    renderColorPicker(h.color||'');
+    document.getElementById('helperModal')._editId = id;
+  } else {
+    fields.forEach(f=>document.getElementById(f).value='');
+    document.getElementById('helperColor').value='';
+    const defaultColor = HELPER_COLORS[helpers.length % HELPER_COLORS.length];
+    selectHelperColor(defaultColor);
+    document.getElementById('helperModal')._editId = null;
+  }
+  document.getElementById('helperModal').classList.add('open');
+}
+
+function saveHelper() {
+  const name    = document.getElementById('helperName').value.trim();
+  const loginId = document.getElementById('helperId').value.trim();
+  if (!name||!loginId) { alert('氏名とIDを入力してください'); return; }
+  const editId = document.getElementById('helperModal')._editId;
+  if (!editId && helpers.find(h=>h.loginId===loginId)) { alert('このIDは既に使われています'); return; }
+  const data = {
+    name, loginId,
+    tel:   document.getElementById('helperTel').value,
+    skill: document.getElementById('helperSkill').value,
+    note:  document.getElementById('helperNote').value,
+    color: document.getElementById('helperColor').value,
+  };
+  if (editId) {
+    const idx = helpers.findIndex(h=>h.id===editId);
+    helpers[idx] = { ...helpers[idx], ...data };
+  } else {
+    helpers.push({ id: Date.now().toString(), ...data });
+  }
+  save();
+  closeModal('helperModal');
+  renderHelpers();
+  refreshHelperLoginOptions();
+}
+
+function deleteHelper(id) {
+  if (!confirm('このヘルパーを削除しますか？')) return;
+  helpers = helpers.filter(h=>h.id!==id);
+  save(); renderHelpers(); refreshHelperLoginOptions();
+}
+
+function renderHelpers() {
+  const el = document.getElementById('helperList');
+  if (!helpers.length) { el.innerHTML='<p style="color:var(--text-muted);text-align:center;padding:20px;font-size:13px;">まだ登録されていません</p>'; return; }
+  el.innerHTML = helpers.map((h,i)=>{
+    const color = h.color || COLORS[i%COLORS.length];
+    return `<div class="helper-item" draggable="true" data-idx="${i}"
+      ondragstart="helperDragStart(event,${i})"
+      ondragover="helperDragOver(event)"
+      ondrop="helperDrop(event,${i})"
+      style="cursor:grab;">
+      <div style="font-size:18px;color:var(--text-muted);padding:0 4px;cursor:grab;">☰</div>
+      <div class="helper-avatar" style="background:${color}">${h.name[0]}</div>
+      <div style="flex:1;">
+        <div style="font-size:14px;font-weight:700;">${h.name}</div>
+        <div style="font-size:12px;color:var(--text-muted);">ID: ${h.loginId}${h.skill?' ｜ '+h.skill:''}${h.tel?' ｜ '+h.tel:''}</div>
+        ${h.note?`<div style="font-size:12px;color:var(--text-muted);">${h.note}</div>`:''}
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-ghost btn-sm" onclick="openHelperModal('${h.id}')">編集</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteHelper('${h.id}')">削除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+let helperDragIdx = null;
+function helperDragStart(e, idx) { helperDragIdx = idx; e.dataTransfer.effectAllowed='move'; }
+function helperDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect='move'; }
+function helperDrop(e, idx) {
+  e.preventDefault();
+  if (helperDragIdx === null || helperDragIdx === idx) return;
+  const moved = helpers.splice(helperDragIdx, 1)[0];
+  helpers.splice(idx, 0, moved);
+  helperDragIdx = null;
+  save();
+  renderHelpers();
+}
+
+function populateHelperSelect(selId) {
+  document.getElementById(selId).innerHTML = helpers.map(h=>`<option value="${h.id}">${h.name}</option>`).join('');
+}
+
+// ===== 既往歴 =====
+let medicalEntries = []; // 編集中の一時データ
+
+function addMedicalEntry(data={}) {
+  const id = Date.now() + Math.random();
+  medicalEntries.push({ _id: id, ...data });
+  renderMedicalList();
+}
+
+function removeMedicalEntry(id) {
+  medicalEntries = medicalEntries.filter(e => e._id !== id);
+  renderMedicalList();
+}
+
+function renderMedicalList() {
+  const el = document.getElementById('medicalList');
+  if (!el) return;
+  if (!medicalEntries.length) { el.innerHTML = ''; return; }
+  el.innerHTML = medicalEntries.map((e,i) => `
+    <div style="border:1.5px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;position:relative;">
+      <div style="position:absolute;top:8px;right:8px;">
+        <button type="button" onclick="removeMedicalEntry(${e._id})" style="background:none;border:none;font-size:16px;cursor:pointer;color:var(--text-muted);">✕</button>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:var(--accent-purple);margin-bottom:10px;">病歴 ${i+1}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div style="grid-column:1/-1;">
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px;">病名</div>
+          <input type="text" placeholder="例：高血圧、糖尿病" value="${e.diseaseName||''}"
+            oninput="medicalEntries[${i}].diseaseName=this.value"
+            style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:14px;font-weight:600;outline:none;">
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px;">現状</div>
+          <select oninput="medicalEntries[${i}].status=this.value"
+            style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;outline:none;">
+            <option value="">未設定</option>
+            <option ${e.status==='治療中'?'selected':''}>治療中</option>
+            <option ${e.status==='経過観察'?'selected':''}>経過観察</option>
+            <option ${e.status==='完治'?'selected':''}>完治</option>
+          </select>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px;">何科</div>
+          <input type="text" placeholder="例：循環器科" value="${e.dept||''}"
+            oninput="medicalEntries[${i}].dept=this.value"
+            style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;outline:none;">
+        </div>
+        <div style="grid-column:1/-1;">
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px;">病院名</div>
+          <input type="text" placeholder="例：〇〇総合病院" value="${e.hospital||''}"
+            oninput="medicalEntries[${i}].hospital=this.value"
+            style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;outline:none;">
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px;">主治医</div>
+          <input type="text" placeholder="田中 先生" value="${e.doctor||''}"
+            oninput="medicalEntries[${i}].doctor=this.value"
+            style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;outline:none;">
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px;">電話番号</div>
+          <input type="tel" placeholder="045-000-0000" value="${e.tel||''}"
+            oninput="medicalEntries[${i}].tel=this.value"
+            style="width:100%;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;font-size:13px;outline:none;">
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function getMedicalData() {
+  // 最新のinput値を取得（oninputで同期済みなのでmedicalEntriesをそのまま使う）
+  return medicalEntries.map(e => ({
+    diseaseName: e.diseaseName||'',
+    status:      e.status||'',
+    dept:        e.dept||'',
+    hospital:    e.hospital||'',
+    doctor:      e.doctor||'',
+    tel:         e.tel||'',
+  })).filter(e => e.diseaseName || e.hospital);
+}
+
+function renderMedicalDetailPanel() {
+  const c = clients.find(c=>c.id===selectedClientId);
+  const el = document.getElementById('clientMedicalDetail');
+  if (!el) return;
+  if (!c?.medicals?.length) {
+    el.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:24px;font-size:13px;">まだ登録されていません。<br>「既往歴を編集」から追加できます。</p>`;
+    return;
+  }
+  el.innerHTML = renderMedicalDetail(c.medicals);
+}
+
+function renderMedicalDetail(medicals) {
+  const statusColor = s => s==='治療中'?'#EF4444':s==='経過観察'?'#F59E0B':s==='完治'?'#10B981':'#64748B';
+  const statusBg   = s => s==='治療中'?'#FEE2E2':s==='経過観察'?'#FEF3C7':s==='完治'?'#D1FAE5':'#F1F5F9';
+  return `
+    <div style="padding:12px 0;border-top:2px solid var(--border);margin-top:4px;">
+      <div style="font-size:12px;font-weight:700;color:var(--accent-purple);margin-bottom:10px;">🏥 既往歴・主治医</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        ${medicals.map(m => `
+          <div style="border:1.5px solid var(--border);border-radius:10px;padding:12px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+              <span style="font-size:15px;font-weight:800;">${m.diseaseName||'病名未入力'}</span>
+              ${m.status?`<span style="background:${statusBg(m.status)};color:${statusColor(m.status)};border-radius:10px;padding:2px 10px;font-size:12px;font-weight:700;">${m.status}</span>`:''}
+              ${m.dept?`<span style="background:var(--surface2);color:var(--text-muted);border-radius:8px;padding:2px 8px;font-size:12px;">${m.dept}</span>`:''}
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--text-muted);">
+              ${m.hospital?`<div>🏨 ${m.hospital}</div>`:''}
+              ${m.doctor?`<div>👨‍⚕️ 主治医：${m.doctor}</div>`:''}
+              ${m.tel?`<div>📞 <a href="tel:${m.tel}" style="color:var(--primary);text-decoration:none;">${m.tel}</a></div>`:''}
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+
+let activeHistoryCat = 'all';
+
+const AIUEO_ROWS = [
+  { label:'あ行', chars:'あいうえおぁぃぅぇぉ' },
+  { label:'か行', chars:'かきくけこがぎぐげご' },
+  { label:'さ行', chars:'さしすせそざじずぜぞ' },
+  { label:'た行', chars:'たちつてとだぢづでど' },
+  { label:'な行', chars:'なにぬねの' },
+  { label:'は行', chars:'はひふへほばびぶべぼぱぴぷぺぽ' },
+  { label:'ま行', chars:'まみむめも' },
+  { label:'や行', chars:'やゆよ' },
+  { label:'ら行', chars:'らりるれろ' },
+  { label:'わ行', chars:'わをん' },
+  { label:'英数', chars:'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' },
+];
+
+let activeAiueo = 'all';
+
+// カタカナ→ひらがな変換
+function toHira(str) {
+  return (str||'').replace(/[\u30A1-\u30F6]/g, c => String.fromCharCode(c.charCodeAt(0)-0x60));
+}
+
+function getClientRow(name) {
+  if (!name) return null;
+  // よみがながあればそちらを優先、なければ名前の先頭文字を変換
+  const c = clients.find(cl=>cl.name===name);
+  const first = toHira((c?.yomi||name)[0]);
+  return AIUEO_ROWS.find(r => r.chars.includes(first)) || null;
+}
+
+function catColor(cat) {
+  return {'通院':'#2563A8','タクシー':'#F59E0B','自宅':'#10B981','代行':'#8B5CF6','その他':'#64748B'}[cat] || '#64748B';
+}
+
+function lastUsedDate(clientId) {
+  const recs = records.filter(r=>r.clientId===clientId);
+  if (!recs.length) return '';
+  return recs.map(r=>r.date).sort().reverse()[0];
+}
+
+// ===== 一覧画面 =====
+function renderClientList() {
+  renderAiueoIndex();
+  renderCatManage();
+  const el = document.getElementById('clientList');
+  if (!el) return;
+
+  const query = (document.getElementById('clientSearch')?.value||'').trim().toLowerCase();
+  const today = fmtDate(new Date());
+
+  let filtered = clients.filter(c => {
+    const rowMatch = activeAiueo === 'all' || getClientRow(c.name)?.label === activeAiueo;
+    const qMatch = !query || c.name.toLowerCase().includes(query) || (c.addr||'').toLowerCase().includes(query);
+    return rowMatch && qMatch;
+  });
+
+  // Sort: alphabetical within group
+  filtered.sort((a,b) => a.name.localeCompare(b.name, 'ja'));
+
+  if (!filtered.length) {
+    el.innerHTML = `<div class="card" style="text-align:center;color:var(--text-muted);padding:30px;font-size:13px;">${query?`「${query}」は見つかりません`:'この行には登録がありません'}</div>`;
+    return;
+  }
+
+  // Group by aiueo row
+  const groups = {};
+  filtered.forEach(c => {
+    const row = getClientRow(c.name)?.label || 'その他';
+    if (!groups[row]) groups[row] = [];
+    groups[row].push(c);
+  });
+
+  let html = '';
+  Object.keys(groups).forEach(rowLabel => {
+    if (activeAiueo === 'all') {
+      html += `<div style="font-size:11px;font-weight:700;color:var(--text-muted);padding:8px 4px 4px;letter-spacing:0.08em;">${rowLabel}</div>`;
+    }
+    html += '<div style="background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;margin-bottom:10px;">';
+    groups[rowLabel].forEach((c, i) => {
+      const isActive = !c.endDate || c.endDate >= today;
+      const lastDate = lastUsedDate(c.id);
+      const recCount = records.filter(r=>r.clientId===c.id).length;
+      const cc = catColor(c.category||'その他');
+      html += `<div onclick="openClientDetail('${c.id}')" style="display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;border-top:${i>0?'1px solid var(--border)':'none'};transition:background 0.1s;" onmouseover="this.style.background='#F8FAFC'" onmouseout="this.style.background=''">
+        <div style="width:40px;height:40px;border-radius:50%;background:${cc};color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0;">${c.name[0]}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:15px;font-weight:700;margin-bottom:2px;">${c.name}</div>
+          <div style="font-size:12px;color:var(--text-muted);display:flex;gap:10px;flex-wrap:wrap;">
+            <span style="color:${cc};font-weight:600;">${c.category||'その他'}</span>
+            ${c.care?`<span>${c.care}</span>`:''}
+            <span>訪問${recCount}件</span>
+            ${lastDate?`<span>直近 ${lastDate}</span>`:''}
+          </div>
+        </div>
+        <div style="color:var(--text-muted);font-size:18px;">›</div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  el.innerHTML = html;
+}
+
+function renderAiueoIndex() {
+  const el = document.getElementById('aiueoIndex');
+  if (!el) return;
+  const all = [{label:'全員',key:'all'}, ...AIUEO_ROWS.map(r=>({label:r.label,key:r.label}))];
+  el.innerHTML = all.map(({label,key}) => {
+    const isActive = activeAiueo === key;
+    return `<button onclick="setAiueo('${key}')" style="
+      padding:5px 10px;border-radius:16px;border:1.5px solid ${isActive?'var(--primary)':'var(--border)'};
+      background:${isActive?'var(--primary)':'transparent'};color:${isActive?'#fff':'var(--text-muted)'};
+      font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;
+    ">${label}</button>`;
+  }).join('');
+}
+
+function setAiueo(key) {
+  activeAiueo = key;
+  renderClientList();
+}
+
+function switchClientTab(btn, name) {
+  ['info','medical','history'].forEach(t => {
+    document.getElementById('clientPanel-'+t).style.display = t===name?'block':'none';
+    const tb = document.getElementById('clientTab-'+t);
+    if (tb) {
+      tb.style.color = t===name?'var(--primary)':'var(--text-muted)';
+      tb.style.borderBottomColor = t===name?'var(--primary)':'transparent';
+      tb.style.fontWeight = t===name?'700':'600';
+    }
+  });
+  if (name==='history') renderClientHistory();
+  if (name==='medical') renderMedicalDetailPanel();
+}
+
+// ===== 顧客詳細ページ =====
+function openClientDetail(id) {
+  selectedClientId = id;
+  activeHistoryCat = 'all';
+  document.getElementById('clientsListView').style.display = 'none';
+  document.getElementById('clientDetailView').style.display = 'block';
+
+  const c = clients.find(c=>c.id===id);
+  const h = helpers.find(h=>h.id===c?.helperId);
+  const today = fmtDate(new Date());
+  const isActive = !c.endDate || c.endDate >= today;
+  const cc = catColor(c.category||'その他');
+
+  document.getElementById('clientDetailName').textContent = c.name;
+
+  // 情報タブをデフォルト表示
+  switchClientTab(document.getElementById('clientTab-info'), 'info');
+
+  // 基本情報
+  document.getElementById('clientDetailInfo').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+      <div style="width:52px;height:52px;border-radius:50%;background:${cc};color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex-shrink:0;">${c.name[0]}</div>
+      <div style="flex:1;">
+        <div style="font-size:20px;font-weight:800;">${c.name}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+          <span style="background:${cc}22;color:${cc};border-radius:10px;padding:2px 10px;font-size:12px;font-weight:700;">${c.category||'その他'}</span>
+          <span class="badge ${isActive?'status-active':'status-ended'}">${isActive?'契約中':'終了'}</span>
+          ${c.care?`<span class="badge badge-blue">${c.care}</span>`:''}
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="openClientModal('${c.id}')">編集</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      ${c.addr?`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border);">
+        <span style="font-size:20px;flex-shrink:0;">📍</span>
+        <div><div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:2px;">住所</div><div style="font-size:14px;">${c.addr}</div></div>
+      </div>`:''}
+      ${c.tel?`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border);">
+        <span style="font-size:20px;flex-shrink:0;">📞</span>
+        <div><div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:2px;">電話番号</div><div style="font-size:14px;"><a href="tel:${c.tel}" style="color:var(--primary);text-decoration:none;">${c.tel}</a></div></div>
+      </div>`:''}
+      ${h?`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border);">
+        <span style="font-size:20px;flex-shrink:0;">👤</span>
+        <div><div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:2px;">担当ヘルパー</div><div style="font-size:14px;">${h.name}</div></div>
+      </div>`:''}
+      ${c.startDate||c.endDate?`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border);">
+        <span style="font-size:20px;flex-shrink:0;">📅</span>
+        <div><div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:2px;">契約期間</div>
+        <div style="font-size:14px;">${c.startDate||''}${c.startDate&&c.endDate?' 〜 ':''}${c.endDate||''}</div></div>
+      </div>`:''}
+      ${c.care?`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border);">
+        <span style="font-size:20px;flex-shrink:0;">🏥</span>
+        <div><div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:2px;">要介護度</div><div style="font-size:14px;">${c.care}</div></div>
+      </div>`:''}
+      ${c.note?`<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border);">
+        <span style="font-size:20px;flex-shrink:0;">📝</span>
+        <div><div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:2px;">備考・注意事項</div>
+        <div style="font-size:14px;background:#FFF7ED;border-radius:8px;padding:8px 12px;margin-top:4px;">${c.note}</div></div>
+      </div>`:''}
+
+      <!-- 緊急連絡先 -->
+      ${(c.emergencyName||c.emergencyTel||c.emergencyAddr)?`
+      <div style="padding:12px 0;border-top:2px solid var(--border);margin-top:4px;">
+        <div style="font-size:12px;font-weight:700;color:var(--accent-red);margin-bottom:10px;">🚨 緊急連絡先</div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:14px;">
+          ${c.emergencyName?`<div><span style="font-size:11px;color:var(--text-muted);">氏名　</span>${c.emergencyName}</div>`:''}
+          ${c.emergencyTel?`<div><span style="font-size:11px;color:var(--text-muted);">電話　</span><a href="tel:${c.emergencyTel}" style="color:var(--primary);text-decoration:none;">${c.emergencyTel}</a></div>`:''}
+          ${c.emergencyAddr?`<div><span style="font-size:11px;color:var(--text-muted);">住所　</span>${c.emergencyAddr}</div>`:''}
+        </div>
+      </div>`:''}
+
+      <!-- ケアマネ -->
+      ${(c.cmOfficeName||c.cmName||c.cmTel)?`
+      <div style="padding:12px 0;border-top:2px solid var(--border);margin-top:4px;">
+        <div style="font-size:12px;font-weight:700;color:var(--accent-purple);margin-bottom:10px;">🏢 ケアマネ</div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:14px;">
+          ${c.cmOfficeName?`<div><span style="font-size:11px;color:var(--text-muted);">居宅名　</span>${c.cmOfficeName}</div>`:''}
+          ${c.cmName?`<div><span style="font-size:11px;color:var(--text-muted);">担当者　</span>${c.cmName}</div>`:''}
+          ${c.cmTel?`<div><span style="font-size:11px;color:var(--text-muted);">電話　　</span><a href="tel:${c.cmTel}" style="color:var(--primary);text-decoration:none;">${c.cmTel}</a></div>`:''}
+        </div>
+      </div>`:''}
+
+      <!-- 利用開始のきっかけ -->
+      ${c.trigger?`
+      <div style="padding:12px 0;border-top:2px solid var(--border);margin-top:4px;">
+        <div style="font-size:12px;font-weight:700;color:var(--accent-yellow);margin-bottom:8px;">💡 利用開始のきっかけ</div>
+        <div style="font-size:14px;line-height:1.7;white-space:pre-wrap;background:#FFFBEB;border-radius:8px;padding:10px 12px;">${c.trigger}</div>
+      </div>`:''}
+
+      <!-- 既往歴・主治医 -->
+
+      <div style="display:flex;gap:8px;padding:12px 0;border-top:2px solid var(--border);margin-top:4px;flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" style="flex:1;" onclick="switchClientTab(document.getElementById('clientTab-medical'),'medical')">🏥 既往歴・主治医を見る ›</button>
+        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="switchClientTab(document.getElementById('clientTab-history'),'history')">🕐 支援履歴を見る ›</button>
+      </div>
+    </div>`;
+
+  renderHistoryTabs();
+}
+
+function closeClientDetail() {
+  selectedClientId = null;
+  document.getElementById('clientsListView').style.display = 'block';
+  document.getElementById('clientDetailView').style.display = 'none';
+  document.getElementById('historySearch').value = '';
+}
+
+function renderHistoryTabs() {
+  const clientRecs = records.filter(r=>r.clientId===selectedClientId);
+  // Count per category
+  const counts = {};
+  clientRecs.forEach(r => {
+    const cat = r.serviceCategory || 'その他';
+    counts[cat] = (counts[cat]||0) + 1;
+  });
+  const all = ['all', ...categories];
+  document.getElementById('clientHistoryTabs').innerHTML = all.map(cat => {
+    const label = cat==='all'?'すべて':cat;
+    const cnt = cat==='all'?clientRecs.length:(counts[cat]||0);
+    const isActive = activeHistoryCat===cat;
+    return `<button onclick="setHistoryCat('${cat}')" style="
+      padding:10px 14px;border:none;background:none;font-size:13px;font-weight:600;
+      color:${isActive?'var(--primary)':'var(--text-muted)'};
+      border-bottom:3px solid ${isActive?'var(--primary)':'transparent'};
+      white-space:nowrap;cursor:pointer;flex-shrink:0;
+    ">${label} <span style="font-size:11px;background:${isActive?'var(--primary)':'var(--border)'};color:${isActive?'#fff':'var(--text-muted)'};border-radius:8px;padding:1px 6px;">${cnt}</span></button>`;
+  }).join('');
+}
+
+function setHistoryCat(cat) {
+  activeHistoryCat = cat;
+  renderHistoryTabs();
+  renderClientHistory();
+}
+
+function renderClientHistory() {
+  const query = (document.getElementById('historySearch')?.value||'').trim().toLowerCase();
+  let recs = records.filter(r => r.clientId===selectedClientId);
+  if (activeHistoryCat !== 'all') recs = recs.filter(r=>(r.serviceCategory||'その他')===activeHistoryCat);
+  if (query) recs = recs.filter(r=>[r.service,r.report,r.note].filter(Boolean).join(' ').toLowerCase().includes(query));
+  recs.sort((a,b)=>b.date.localeCompare(a.date));
+
+  document.getElementById('historyCount').textContent = `${recs.length}件の記録`;
+
+  const isAdmin = currentUser.role==='admin';
+  if (!recs.length) {
+    document.getElementById('clientHistoryList').innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:20px;font-size:13px;">${query?`「${query}」は見つかりません`:'この カテゴリーの記録はありません'}</p>`;
+    return;
+  }
+
+  document.getElementById('clientHistoryList').innerHTML = recs.map(r => {
+    const h = helpers.find(h=>h.id===r.helperId);
+    const color = helperColor(r.helperId);
+    const statusCls = r.status==='completed'?'tt-status-completed':r.status==='pending'?'tt-status-pending':'tt-status-cancelled';
+    const statusLabel = r.status==='completed'?'完了':r.status==='pending'?'支援中':'ｷｬﾝｾﾙ';
+    const cc = catColor(r.serviceCategory||'その他');
+
+    // 既読情報
+    const reads = r.reads || [];
+    const myRead = reads.find(rv => rv.userId === currentUser.name);
+    const readBadges = reads.map(rv =>
+      `<span style="background:#E0F2FE;color:#0369A1;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;">✓ ${rv.userName}</span>`
+    ).join('');
+
+    return `<div style="display:flex;gap:10px;padding:12px 4px;border-bottom:1px solid var(--border);cursor:pointer;" onclick="markReadAndOpen('${r.id}')">
+      <div style="width:44px;flex-shrink:0;text-align:right;">
+        <div style="font-size:13px;font-weight:700;">${r.date.substring(5)}</div>
+        <div style="font-size:11px;color:var(--text-muted);">${r.date.substring(0,4)}</div>
+        ${r.startTime?`<div style="font-size:11px;color:var(--text-muted);">${r.startTime}</div>`:''}
+      </div>
+      <div style="width:4px;border-radius:2px;background:${color};flex-shrink:0;"></div>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
+          <span style="font-size:14px;font-weight:${myRead?'600':'800'};color:${myRead?'var(--text-muted)':'var(--text)'};">${r.service||'訪問記録'}</span>
+          <span class="${statusCls}">${statusLabel}</span>
+          ${!myRead?`<span style="background:#FEE2E2;color:#991B1B;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;">NEW</span>`:''}
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);">👤 ${h?.name||'不明'} ${r.startTime?'｜ '+r.startTime+(r.endTime?'〜'+r.endTime:''):''}</div>
+        ${r.report?`<div style="font-size:12px;color:#5B21B6;background:#F5F3FF;border-radius:5px;padding:5px 8px;margin-top:5px;">💬 ${r.report}</div>`:''}
+        ${r.note?`<div style="font-size:12px;color:var(--text-muted);margin-top:3px;">📝 ${r.note}</div>`:''}
+        ${r.photos&&r.photos.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">${r.photos.map(p=>`<img src="${p.data}" onclick="viewPhoto('${p.data}')" style="width:56px;height:56px;object-fit:cover;border-radius:6px;border:1.5px solid var(--border);cursor:pointer;">`).join('')}</div>`:''}
+        ${reads.length?`<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">${readBadges}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function markReadAndOpen(recId) {
+  const idx = records.findIndex(r => r.id === recId);
+  if (idx === -1) return;
+  const r = records[idx];
+  const reads = r.reads || [];
+  const alreadyRead = reads.find(rv => rv.userId === currentUser.name);
+  if (!alreadyRead) {
+    reads.push({ userId: currentUser.name, userName: currentUser.name, readAt: new Date().toISOString() });
+    records[idx] = { ...r, reads };
+    save();
+  }
+  openRecordModal(recId);
+}
+
+function openRecordModalForClient() {
+  openRecordModal();
+  // Pre-select this client
+  setTimeout(()=>{
+    const sel = document.getElementById('recClient');
+    if (sel && selectedClientId) sel.value = selectedClientId;
+  }, 50);
+}
+
+// ===== CLIENT MODAL =====
+function openClientModal(id=null) {
+  editingClientId = id;
+  document.getElementById('clientModalTitle').textContent = id ? '顧客情報を編集' : '顧客を登録';
+  document.getElementById('clientHelper').innerHTML = '<option value="">未割当</option>' + helpers.map(h=>`<option value="${h.id}">${h.name}</option>`).join('');
+  if (id) {
+    const c = clients.find(c=>c.id===id);
+    document.getElementById('clientName').value       = c.name||'';
+    document.getElementById('clientYomi').value       = c.yomi||'';
+    document.getElementById('clientAddr').value       = c.addr||'';
+    document.getElementById('clientTel').value        = c.tel||'';
+    document.getElementById('clientCare').value       = c.care||'';
+    document.getElementById('clientHelper').value     = c.helperId||'';
+    document.getElementById('clientStart').value      = c.startDate||'';
+    document.getElementById('clientEnd').value        = c.endDate||'';
+    document.getElementById('emergencyName').value    = c.emergencyName||'';
+    document.getElementById('emergencyTel').value     = c.emergencyTel||'';
+    document.getElementById('emergencyAddr').value    = c.emergencyAddr||'';
+    document.getElementById('cmOfficeName').value     = c.cmOfficeName||'';
+    document.getElementById('cmName').value           = c.cmName||'';
+    document.getElementById('cmTel').value            = c.cmTel||'';
+    document.getElementById('clientTrigger').value    = c.trigger||'';
+    document.getElementById('clientNote').value       = c.note||'';
+    // 既往歴
+    medicalEntries = (c.medicals||[]).map(m=>({...m, _id: Date.now()+Math.random()}));
+    renderMedicalList();
+  } else {
+    ['clientName','clientYomi','clientAddr','clientTel','clientNote','clientStart','clientEnd',
+     'emergencyName','emergencyTel','emergencyAddr','cmOfficeName','cmName','cmTel','clientTrigger']
+      .forEach(i => document.getElementById(i).value='');
+    document.getElementById('clientCare').value='';
+    document.getElementById('clientHelper').value='';
+    medicalEntries = [];
+    renderMedicalList();
+  }
+  document.getElementById('clientModal').classList.add('open');
+}
+
+function saveClient() {
+  const name = document.getElementById('clientName').value.trim();
+  if (!name) { alert('氏名を入力してください'); return; }
+  const c = {
+    id: editingClientId || Date.now().toString(),
+    name,
+    yomi: document.getElementById('clientYomi').value.trim(),
+    addr:          document.getElementById('clientAddr').value,
+    tel:           document.getElementById('clientTel').value,
+    care:          document.getElementById('clientCare').value,
+    helperId:      document.getElementById('clientHelper').value||null,
+    startDate:     document.getElementById('clientStart').value,
+    endDate:       document.getElementById('clientEnd').value,
+    emergencyName: document.getElementById('emergencyName').value,
+    emergencyTel:  document.getElementById('emergencyTel').value,
+    emergencyAddr: document.getElementById('emergencyAddr').value,
+    cmOfficeName:  document.getElementById('cmOfficeName').value,
+    cmName:        document.getElementById('cmName').value,
+    cmTel:         document.getElementById('cmTel').value,
+    trigger:       document.getElementById('clientTrigger').value,
+    note:          document.getElementById('clientNote').value,
+    medicals:      getMedicalData(),
+  };
+  if (editingClientId) {
+    const idx = clients.findIndex(c=>c.id===editingClientId);
+    clients[idx] = c;
+  } else {
+    clients.push(c);
+  }
+  save();
+  closeModal('clientModal');
+  if (selectedClientId === editingClientId) openClientDetail(editingClientId);
+  else renderClientList();
+}
+
+function deleteClientFromDetail() {
+  const c = clients.find(c=>c.id===selectedClientId);
+  if (!c) return;
+  if (!confirm(`「${c.name}」を削除しますか？\n（この顧客の訪問記録は残ります）`)) return;
+  clients = clients.filter(cl=>cl.id!==selectedClientId);
+  save();
+  closeClientDetail();
+  renderClientList();
+  showToast(`🗑️ 「${c.name}」を削除しました`);
+}
+
+function deleteClient(id) {
+  if (!confirm('この支援先を削除しますか？\n（関連する訪問記録は残ります）')) return;
+  clients = clients.filter(c=>c.id!==id);
+  save();
+  closeClientDetail();
+  renderClientList();
+}
+
+// Legacy alias kept for summary rendering
+function renderClients() { renderClientList(); }
+
+function populateClientSelect(selId) {
+  const sel = document.getElementById(selId);
+  if (!sel) return;
+  sel.innerHTML =
+    '<option value="">選択してください</option>' +
+    '<option value="__new__">＋ 新規で名前を入力する</option>' +
+    '<option disabled>──────────────</option>' +
+    clients.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+}
+
+function onClientSelectChange() {
+  const val = document.getElementById('recClient').value;
+  const wrap = document.getElementById('recNewClientWrap');
+  if (val === '__new__') {
+    wrap.style.display = 'block';
+    document.getElementById('recNewClientName').focus();
+  } else {
+    wrap.style.display = 'none';
+    document.getElementById('recNewClientName').value = '';
+  }
+}
+
+// ===== CATEGORY MANAGEMENT =====
+function renderCatManage() {
+  const el = document.getElementById('catManageList');
+  if (!el) return;
+  const fixed = ['通院','タクシー','自宅','代行','その他'];
+  el.innerHTML = categories.map(cat => {
+    const isFixed = fixed.includes(cat);
+    return `<div style="display:flex;align-items:center;gap:4px;background:var(--surface2);border-radius:20px;padding:4px 10px;">
+      <span style="font-size:13px;font-weight:600;">${cat}</span>
+      ${!isFixed?`<button onclick="deleteCategory('${cat}')" style="background:none;border:none;cursor:pointer;color:var(--accent-red);font-size:14px;">✕</button>`:'<span style="font-size:10px;color:var(--text-muted);margin-left:2px;">固定</span>'}
+    </div>`;
+  }).join('');
+}
+
+function addCategory() {
+  const input = document.getElementById('newCatName');
+  const name = input.value.trim();
+  if (!name) return;
+  if (categories.includes(name)) { alert('同じカテゴリーが既にあります'); return; }
+  categories.push(name);
+  save(); input.value='';
+  renderClientList();
+}
+
+function deleteCategory(cat) {
+  if (clients.find(c=>c.category===cat)) {
+    if (!confirm(`「${cat}」を削除します。\nこのカテゴリーの支援先は「その他」に変更されます。`)) return;
+    clients = clients.map(c=>c.category===cat?{...c,category:'その他'}:c);
+  }
+  categories = categories.filter(c=>c!==cat);
+  save(); renderClientList();
+}
+
+
+// ===== LIST =====
+function populateListFilters() {
+  const fh = document.getElementById('filterHelper');
+  const fc = document.getElementById('filterClient');
+  const chv = fh.value, ccv = fc.value;
+  fh.innerHTML = '<option value="">全ヘルパー</option>' + helpers.map(h=>`<option value="${h.id}">${h.name}</option>`).join('');
+  fc.innerHTML = '<option value="">全支援先</option>' + clients.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  fh.value=chv; fc.value=ccv;
+  const fm = document.getElementById('filterMonth');
+  if (!fm.value) fm.value = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}`;
+}
+
+function renderList() {
+  const fh = document.getElementById('filterHelper').value;
+  const fc = document.getElementById('filterClient').value;
+  const fm = document.getElementById('filterMonth').value;
+  let recs = myRecords();
+  if (fh) recs = recs.filter(r=>r.helperId===fh);
+  if (fc) recs = recs.filter(r=>r.clientId===fc);
+  if (fm) recs = recs.filter(r=>r.date.startsWith(fm));
+  recs = recs.sort((a,b)=>b.date.localeCompare(a.date));
+  const isAdmin = currentUser.role==='admin';
+  const statusLabel = s => s==='completed'?'<span class="badge badge-green">完了</span>':s==='pending'?'<span class="badge badge-yellow">支援中</span>':'<span class="badge">ｷｬﾝｾﾙ</span>';
+  document.getElementById('listBody').innerHTML = recs.map(r=>{
+    const h=helpers.find(h=>h.id===r.helperId);
+    const c=clients.find(c=>c.id===r.clientId);
+    const salesTr = r.salesTransport||0;
+    const payTr   = r.transport||0;
+    const billing = r.sales + salesTr;
+    const payment = r.commission + payTr;
+    const profit  = billing - payment;
+    return `<tr>
+      <td style="white-space:nowrap;">${r.date}${r.startTime?'<br><span style="font-size:11px;color:var(--text-muted);">'+r.startTime+(r.endTime?'〜'+r.endTime:'')+'</span>':''}</td>
+      <td>${c?`<span class="badge badge-purple">${c.name}</span>`:'-'}</td>
+      <td><span class="badge badge-blue">${h?.name||'不明'}</span></td>
+      <td style="max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.service||'-'}</td>
+      ${isAdmin?`<td style="color:var(--primary);font-weight:700;">${fmt(r.sales)}円</td>`:''}
+      ${isAdmin?`<td style="color:var(--primary);">${salesTr?fmt(salesTr)+'円':'-'}</td>`:''}
+      ${isAdmin?`<td style="color:var(--primary);font-weight:800;">${fmt(billing)}円</td>`:''}
+      <td style="color:var(--accent-red);">${fmt(r.commission)}円</td>
+      <td style="color:var(--accent-yellow);">${payTr?fmt(payTr)+'円':'-'}</td>
+      <td style="color:var(--accent-red);font-weight:800;">${fmt(payment)}円</td>
+      ${isAdmin?`<td style="color:var(--accent);font-weight:700;">${fmt(profit)}円</td>`:''}
+      <td>${statusLabel(r.status)}</td>
+      ${isAdmin?`<td><button class="btn btn-ghost btn-sm" onclick="openRecordModal('${r.id}')">編集</button></td>`:'<td></td>'}
+    </tr>`;
+  }).join('')||`<tr><td colspan="13" style="text-align:center;color:var(--text-muted);padding:24px;">記録がありません</td></tr>`;
+}
+
+// ===== SUMMARY =====
+function renderMonthlySummary() {
+  const recs = myRecords();
+  const months = {};
+  recs.forEach(r=>{
+    const m=r.date.substring(0,7);
+    if (!months[m]) months[m]={sales:0,comm:0,count:0};
+    months[m].sales+=r.sales; months[m].comm+=r.commission; months[m].count+=r.count;
+  });
+  document.getElementById('monthlyBody').innerHTML = Object.keys(months).sort().reverse().map(m=>{
+    const d=months[m]; const profit=d.sales-d.comm; const pct=d.sales>0?Math.round(profit/d.sales*100):0;
+    return `<tr><td><strong>${m}</strong></td>
+      <td style="color:var(--primary);font-weight:700">${fmt(d.sales)}円</td>
+      <td style="color:var(--accent-red)">${fmt(d.comm)}円</td>
+      <td style="color:var(--accent);font-weight:700">${fmt(profit)}円</td>
+      <td><span class="badge ${pct>=30?'badge-green':pct>=15?'badge-blue':'badge-red'}">${pct}%</span></td>
+      <td>${d.count}件</td></tr>`;
+  }).join('')||'<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">データがありません</td></tr>';
+}
+
+function populateWeeklyMonthSel() {
+  const sel=document.getElementById('weeklyMonthSel');
+  const months=[...new Set(myRecords().map(r=>r.date.substring(0,7)))].sort().reverse();
+  const now=`${currentYear}-${String(currentMonth+1).padStart(2,'0')}`;
+  const opts=months.includes(now)?months:[now,...months];
+  sel.innerHTML=opts.map(m=>`<option value="${m}">${m}</option>`).join('');
+}
+
+function renderWeekly() {
+  const month=document.getElementById('weeklyMonthSel').value;
+  if (!month) return;
+  const [y,m]=month.split('-').map(Number);
+  const recs=myRecords().filter(r=>r.date.startsWith(month));
+  const weeks={};
+  recs.forEach(r=>{
+    const d=new Date(r.date);
+    const wn=Math.ceil((d.getDate()+new Date(y,m-1,1).getDay())/7);
+    const k=`第${wn}週`;
+    if (!weeks[k]) weeks[k]={sales:0,comm:0,count:0};
+    weeks[k].sales+=r.sales; weeks[k].comm+=r.commission; weeks[k].count+=r.count;
+  });
+  document.getElementById('weeklyBody').innerHTML=Object.keys(weeks).sort().map(w=>{
+    const d=weeks[w]; const profit=d.sales-d.comm;
+    return `<tr><td><strong>${w}</strong></td>
+      <td style="color:var(--primary);font-weight:700">${fmt(d.sales)}円</td>
+      <td style="color:var(--accent-red)">${fmt(d.comm)}円</td>
+      <td style="color:var(--accent);font-weight:700">${fmt(profit)}円</td>
+      <td>${d.count}件</td></tr>`;
+  }).join('')||'<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">データがありません</td></tr>';
+}
+
+function setDefaultSummaryMonth() {
+  const now=`${currentYear}-${String(currentMonth+1).padStart(2,'0')}`;
+  document.getElementById('helperSummaryMonth').value=now;
+  document.getElementById('clientSummaryMonth').value=now;
+}
+
+function renderHelperSummary() {
+  const month=document.getElementById('helperSummaryMonth').value;
+  const recs=myRecords().filter(r=>r.date.startsWith(month));
+  const isAdmin=currentUser.role==='admin';
+  let html='';
+  helpers.forEach((h,i)=>{
+    const hr=recs.filter(r=>r.helperId===h.id);
+    if (!hr.length) return;
+    const sales=hr.reduce((s,r)=>s+r.sales,0), comm=hr.reduce((s,r)=>s+r.commission,0), count=hr.reduce((s,r)=>s+r.count,0);
+    const profit=sales-comm, pct=sales>0?Math.round(profit/sales*100):0;
+    html+=`<div class="card" style="border-left:4px solid ${COLORS[i%COLORS.length]}">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <div class="helper-avatar" style="background:${COLORS[i%COLORS.length]};width:32px;height:32px;font-size:14px;">${h.name[0]}</div>
+        <span style="font-size:15px;font-weight:700;">${h.name}</span>
+        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">${count}件</span>
+      </div>
+      <div class="kpi-grid" style="gap:8px;">
+        ${isAdmin?`<div class="kpi" style="padding:10px;"><div class="kpi-label">売上</div><div style="font-size:16px;font-weight:800;color:var(--primary)">${fmt(sales)}円</div></div>`:''}
+        <div class="kpi red" style="padding:10px;"><div class="kpi-label">委託料</div><div style="font-size:16px;font-weight:800;color:var(--accent-red)">${fmt(comm)}円</div></div>
+        ${isAdmin?`<div class="kpi green" style="padding:10px;"><div class="kpi-label">利益</div><div style="font-size:16px;font-weight:800;color:var(--accent)">${fmt(profit)}円</div></div>`:''}
+      </div>
+      ${isAdmin?`<div class="profit-bar-wrap"><div class="profit-bar" style="width:${pct}%"></div></div><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">利益率 ${pct}%</div>`:''}
+    </div>`;
+  });
+  document.getElementById('helperSummaryCards').innerHTML=html||`<div class="card" style="text-align:center;color:var(--text-muted);padding:30px;">${month} のデータがありません</div>`;
+}
+
+function renderClientSummary() {
+  const month=document.getElementById('clientSummaryMonth').value;
+  const recs=myRecords().filter(r=>r.date.startsWith(month));
+  let html='';
+  clients.forEach((c,i)=>{
+    const cr=recs.filter(r=>r.clientId===c.id);
+    if (!cr.length) return;
+    const sales=cr.reduce((s,r)=>s+r.sales,0), comm=cr.reduce((s,r)=>s+r.commission,0), count=cr.reduce((s,r)=>s+r.count,0);
+    const profit=sales-comm;
+    const h=helpers.find(h=>h.id===c.helperId);
+    html+=`<div class="card" style="border-left:4px solid ${COLORS[(i+5)%COLORS.length]}">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+        <div class="client-icon" style="background:${COLORS[(i+5)%COLORS.length]};width:32px;height:32px;font-size:14px;">${c.name[0]}</div>
+        <div>
+          <div style="font-size:15px;font-weight:700;">${c.name}</div>
+          <div style="font-size:12px;color:var(--text-muted);">${h?'担当：'+h.name:''} ${c.care||''}</div>
+        </div>
+        <span style="margin-left:auto;font-size:12px;color:var(--text-muted);">${count}件</span>
+      </div>
+      <div class="kpi-grid" style="gap:8px;">
+        <div class="kpi" style="padding:10px;"><div class="kpi-label">売上</div><div style="font-size:16px;font-weight:800;color:var(--primary)">${fmt(sales)}円</div></div>
+        <div class="kpi red" style="padding:10px;"><div class="kpi-label">委託料</div><div style="font-size:16px;font-weight:800;color:var(--accent-red)">${fmt(comm)}円</div></div>
+        <div class="kpi green" style="padding:10px;"><div class="kpi-label">利益</div><div style="font-size:16px;font-weight:800;color:var(--accent)">${fmt(profit)}円</div></div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('clientSummaryCards').innerHTML=html||`<div class="card" style="text-align:center;color:var(--text-muted);padding:30px;">${month} のデータがありません</div>`;
+}
+
+// ===== 削除オプション =====
+let deleteTargetId = null;
+
+function openDeleteModal(id) {
+  deleteTargetId = id;
+  const r = records.find(r=>r.id===id);
+  const c = clients.find(c=>c.id===r?.clientId);
+  const h = helpers.find(h=>h.id===r?.helperId);
+  const dow = ['日','月','火','水','木','金','土'][new Date(r.date).getDay()];
+
+  // 同じ顧客・ヘルパーのこの日以降の件数を調べる
+  const afterCount = records.filter(rv =>
+    rv.clientId === r.clientId &&
+    rv.helperId === r.helperId &&
+    rv.date >= r.date &&
+    rv.id !== id
+  ).length;
+  const allCount = records.filter(rv =>
+    rv.clientId === r.clientId &&
+    rv.helperId === r.helperId
+  ).length;
+
+  document.getElementById('deleteModalInfo').innerHTML = `
+    <div style="font-weight:700;font-size:14px;">${c?.name||h?.name||'記録'}</div>
+    <div style="color:var(--text-muted);margin-top:2px;">${r.date}（${dow}）　${r.startTime||''}${r.endTime?'〜'+r.endTime:''}</div>
+    <div style="color:var(--text-muted);font-size:12px;margin-top:4px;">この日以降：${afterCount+1}件　全期間：${allCount}件</div>`;
+
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+function execDelete(type) {
+  const r = records.find(r=>r.id===deleteTargetId);
+  if (!r) return;
+
+  let msg = '';
+  let toDelete = [];
+
+  if (type === 'single') {
+    toDelete = [deleteTargetId];
+    msg = 'この1件を削除しますか？';
+  } else if (type === 'after') {
+    toDelete = records
+      .filter(rv => rv.clientId===r.clientId && rv.helperId===r.helperId && rv.date>=r.date)
+      .map(rv=>rv.id);
+    msg = `この日（${r.date}）以降の${toDelete.length}件を削除しますか？`;
+  } else if (type === 'all') {
+    toDelete = records
+      .filter(rv => rv.clientId===r.clientId && rv.helperId===r.helperId)
+      .map(rv=>rv.id);
+    msg = `同じ顧客・ヘルパーの全${toDelete.length}件を削除しますか？\n（過去の記録も含まれます）`;
+  }
+
+  if (!confirm(msg)) return;
+  records = records.filter(rv => !toDelete.includes(rv.id));
+  save();
+  closeModal('deleteModal');
+  renderCalendar();
+  renderMonthKpis();
+  if (selectedDate) renderDayDetail(selectedDate);
+  showToast(`🗑️ ${toDelete.length}件を削除しました`);
+}
+
+// ===== この日以降をまとめて変更 =====
+let bulkEditTargetId = null;
+
+function openBulkEditModal(id) {
+  bulkEditTargetId = id;
+  const r = records.find(r=>r.id===id);
+  const c = clients.find(c=>c.id===r?.clientId);
+  const h = helpers.find(h=>h.id===r?.helperId);
+  const dow = ['日','月','火','水','木','金','土'][new Date(r.date).getDay()];
+
+  const afterCount = records.filter(rv =>
+    rv.clientId===r.clientId && rv.helperId===r.helperId && rv.date>=r.date
+  ).length;
+
+  document.getElementById('bulkEditInfo').innerHTML = `
+    <div style="font-weight:700;font-size:14px;">${c?.name||h?.name||'記録'}</div>
+    <div style="color:var(--text-muted);margin-top:2px;">${r.date}（${dow}）以降　${afterCount}件が対象</div>`;
+
+  // ヘルパー選択肢
+  const sel = document.getElementById('bulkHelper');
+  sel.innerHTML = '<option value="">変更しない</option>' +
+    helpers.map(h=>`<option value="${h.id}">${h.name}</option>`).join('');
+  sel.value = '';
+  document.getElementById('bulkStartTime').value = '';
+  document.getElementById('bulkEndTime').value = '';
+  document.getElementById('bulkService').value = '';
+  document.getElementById('bulkStatus').value = '';
+
+  // プレビュー更新
+  updateBulkPreview();
+  document.getElementById('bulkEditModal').classList.add('open');
+}
+
+function updateBulkPreview() {
+  const r = records.find(r=>r.id===bulkEditTargetId);
+  if (!r) return;
+  const targets = records.filter(rv =>
+    rv.clientId===r.clientId && rv.helperId===r.helperId && rv.date>=r.date
+  );
+  const helperVal = document.getElementById('bulkHelper').value;
+  const newHelper = helpers.find(h=>h.id===helperVal);
+  const changes = [];
+  if (helperVal) changes.push(`ヘルパー → ${newHelper?.name}`);
+  if (document.getElementById('bulkStartTime').value) changes.push(`開始 → ${document.getElementById('bulkStartTime').value}`);
+  if (document.getElementById('bulkEndTime').value) changes.push(`終了 → ${document.getElementById('bulkEndTime').value}`);
+  if (document.getElementById('bulkService').value) changes.push(`内容 → ${document.getElementById('bulkService').value}`);
+  if (document.getElementById('bulkStatus').value) changes.push(`状態 → ${document.getElementById('bulkStatus').value}`);
+
+  document.getElementById('bulkPreview').innerHTML = changes.length
+    ? `<strong>${targets.length}件</strong>に以下の変更を適用：<br>${changes.map(c=>`• ${c}`).join('<br>')}`
+    : '<span style="color:var(--text-muted);">変更する項目を入力してください</span>';
+}
+
+// bulkEditのinputでプレビュー更新
+['bulkHelper','bulkStartTime','bulkEndTime','bulkService','bulkStatus'].forEach(id => {
+  document.addEventListener('change', e => { if(e.target.id===id) updateBulkPreview(); });
+  document.addEventListener('input',  e => { if(e.target.id===id) updateBulkPreview(); });
+});
+
+function execBulkEdit() {
+  const r = records.find(r=>r.id===bulkEditTargetId);
+  if (!r) return;
+  const targets = records.filter(rv =>
+    rv.clientId===r.clientId && rv.helperId===r.helperId && rv.date>=r.date
+  );
+  if (!targets.length) { alert('対象の記録がありません'); return; }
+
+  const helperVal   = document.getElementById('bulkHelper').value;
+  const startTime   = document.getElementById('bulkStartTime').value;
+  const endTime     = document.getElementById('bulkEndTime').value;
+  const service     = document.getElementById('bulkService').value;
+  const status      = document.getElementById('bulkStatus').value;
+
+  if (!helperVal && !startTime && !endTime && !service && !status) {
+    alert('変更する項目を1つ以上入力してください'); return;
+  }
+  if (!confirm(`${targets.length}件をまとめて変更しますか？`)) return;
+
+  records = records.map(rv => {
+    if (!targets.find(t=>t.id===rv.id)) return rv;
+    const updated = {...rv};
+    if (helperVal) updated.helperId  = helperVal;
+    if (startTime) updated.startTime = startTime;
+    if (endTime)   updated.endTime   = endTime;
+    if (service)   updated.service   = service;
+    if (status)    updated.status    = status;
+    return updated;
+  });
+
+  save();
+  closeModal('bulkEditModal');
+  renderCalendar();
+  renderMonthKpis();
+  if (selectedDate) renderDayDetail(selectedDate);
+  showToast(`✏️ ${targets.length}件をまとめて変更しました`);
+}
+
+
+function duplicateRecord(id) {
+  const r = records.find(r=>r.id===id);
+  if (!r) return;
+  // 複製してモーダルを開く（日付だけクリア）
+  editingRecordId = null;
+  populateHelperSelect('recHelper');
+  populateClientSelect('recClient');
+  document.getElementById('recordModalTitle').textContent = '📋 複製して追加';
+  document.getElementById('recDate').value = selectedDate || fmtDate(new Date());
+  document.getElementById('recHelper').value = r.helperId;
+  document.getElementById('recClient').value = r.clientId||'';
+  document.getElementById('recService').value = r.service||'';
+  document.getElementById('recStartTime').value = r.startTime||'';
+  document.getElementById('recEndTime').value = r.endTime||'';
+  document.getElementById('recStatus').value = 'completed';
+  document.getElementById('recReport').value = '';
+  document.getElementById('recSales').value = r.sales||'';
+  document.getElementById('recCommission').value = r.commission||'';
+  document.getElementById('recNote').value = r.note||'';
+  const savedRate = r.sales>0 ? Math.round(r.commission/r.sales*100) : 70;
+  document.getElementById('recRate').value = savedRate;
+  syncRateButtons();
+  updateProfitPreview();
+  document.getElementById('recordModal').classList.add('open');
+}
+
+// ===== 繰り返し =====
+let repeatSourceId = null;
+let repeatType = 'weekly';
+let selectedDows = new Set();
+let customDates = [];
+
+function openRepeatModal(id) {
+  repeatSourceId = id;
+  repeatType = 'weekly';
+  selectedDows = new Set();
+  customDates = [];
+
+  const r = records.find(r=>r.id===id);
+  const c = clients.find(c=>c.id===r?.clientId);
+  const h = helpers.find(h=>h.id===r?.helperId);
+
+  // 元記録の曜日を初期選択
+  const srcDow = new Date(r.date).getDay();
+  selectedDows.add(srcDow);
+
+  document.getElementById('repeatTargetInfo').innerHTML = `
+    <div style="font-weight:700;font-size:14px;margin-bottom:4px;">${c?.name||h?.name||'記録'}</div>
+    <div style="color:var(--text-muted);">${r.date}（${['日','月','火','水','木','金','土'][srcDow]}）${r.startTime?'　'+r.startTime+(r.endTime?'〜'+r.endTime:''):''}</div>
+    <div style="color:var(--text-muted);">${r.service||''}</div>`;
+
+  // デフォルト期間：今日〜1ヶ月後
+  const today = fmtDate(new Date());
+  const end = new Date(); end.setMonth(end.getMonth()+1);
+  document.getElementById('repeatStart').value = today;
+  document.getElementById('repeatEnd').value = fmtDate(end);
+
+  setRepeatType('weekly');
+  updateDowButtons();
+  document.getElementById('repeatModal').classList.add('open');
+  updateRepeatPreview();
+}
+
+function setRepeatType(type) {
+  repeatType = type;
+  ['weekly','biweekly','monthly','custom'].forEach(t => {
+    const btn = document.getElementById('rtype-'+t);
+    if (btn) {
+      btn.style.background = t===type?'var(--primary)':'var(--surface2)';
+      btn.style.color = t===type?'#fff':'var(--text)';
+      btn.style.borderColor = t===type?'var(--primary)':'var(--border)';
+    }
+  });
+  document.getElementById('repeatDowRow').style.display = (type==='weekly'||type==='biweekly')?'block':'none';
+  document.getElementById('repeatCustomRow').style.display = type==='custom'?'block':'none';
+  document.getElementById('repeatRangeRow').style.display = type==='custom'?'none':'block';
+  updateRepeatPreview();
+}
+
+function toggleDow(i) {
+  if (selectedDows.has(i)) selectedDows.delete(i);
+  else selectedDows.add(i);
+  updateDowButtons();
+  updateRepeatPreview();
+}
+
+function updateDowButtons() {
+  ['日','月','火','水','木','金','土'].forEach((d,i) => {
+    const btn = document.getElementById('dow-'+i);
+    if (!btn) return;
+    btn.style.background = selectedDows.has(i)?'var(--primary)':'var(--surface2)';
+    btn.style.color = selectedDows.has(i)?'#fff':'var(--text)';
+    btn.style.borderColor = selectedDows.has(i)?'var(--primary)':'var(--border)';
+  });
+}
+
+function addCustomDate() {
+  const val = document.getElementById('repeatCustomDate').value;
+  if (!val || customDates.includes(val)) return;
+  customDates.push(val);
+  customDates.sort();
+  renderCustomDateList();
+  updateRepeatPreview();
+}
+
+function removeCustomDate(d) {
+  customDates = customDates.filter(x=>x!==d);
+  renderCustomDateList();
+  updateRepeatPreview();
+}
+
+function renderCustomDateList() {
+  document.getElementById('customDateList').innerHTML = customDates.map(d=>
+    `<div style="display:flex;align-items:center;gap:4px;background:var(--surface2);border-radius:20px;padding:4px 10px;font-size:13px;">
+      ${d}
+      <button onclick="removeCustomDate('${d}')" style="background:none;border:none;cursor:pointer;color:var(--accent-red);font-size:14px;line-height:1;">✕</button>
+    </div>`
+  ).join('');
+}
+
+function calcRepeatDates() {
+  const r = records.find(r=>r.id===repeatSourceId);
+  if (!r) return [];
+  if (repeatType==='custom') return customDates.filter(d=>d!==r.date);
+
+  const start = new Date(document.getElementById('repeatStart').value);
+  const end   = new Date(document.getElementById('repeatEnd').value);
+  if (!start || !end || start>end) return [];
+
+  const dates = [];
+  const cur = new Date(start);
+  let weekCount = 0;
+  const srcDate = new Date(r.date);
+
+  while (cur <= end) {
+    const dow = cur.getDay();
+    const dateStr = fmtDate(cur);
+
+    if (repeatType==='monthly') {
+      if (cur.getDate()===srcDate.getDate() && dateStr!==r.date) dates.push(dateStr);
+    } else {
+      // weekly / biweekly
+      if (selectedDows.has(dow)) {
+        // biweeklyの場合、元の日付から何週目かで判定
+        const diffWeeks = Math.floor((cur-srcDate)/(7*24*60*60*1000));
+        if (repeatType==='weekly' || (repeatType==='biweekly' && diffWeeks%2===0)) {
+          if (dateStr!==r.date) dates.push(dateStr);
+        }
+      }
+    }
+    cur.setDate(cur.getDate()+1);
+  }
+  return dates;
+}
+
+function updateRepeatPreview() {
+  const dates = calcRepeatDates();
+  const el = document.getElementById('repeatPreview');
+  if (!dates.length) {
+    el.innerHTML = '<span style="color:var(--text-muted);">作成される日程がありません</span>';
+    return;
+  }
+  const preview = dates.slice(0,5).map(d=>{
+    const dow = ['日','月','火','水','木','金','土'][new Date(d).getDay()];
+    return `<span style="background:#DBEAFE;color:var(--primary);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;">${d.substring(5)}（${dow}）</span>`;
+  }).join(' ');
+  const more = dates.length>5?`<span style="color:var(--text-muted);font-size:12px;"> …他${dates.length-5}件</span>`:'';
+  el.innerHTML = `<div style="margin-bottom:6px;font-size:12px;font-weight:700;color:var(--text-muted);">作成予定：全 <strong style="color:var(--primary)">${dates.length}件</strong></div><div style="display:flex;flex-wrap:wrap;gap:4px;">${preview}${more}</div>`;
+}
+
+// 期間・曜日変更時にプレビュー更新
+document.addEventListener('change', e => {
+  if (['repeatStart','repeatEnd'].includes(e.target.id)) updateRepeatPreview();
+});
+
+function execRepeat() {
+  const dates = calcRepeatDates();
+  if (!dates.length) { alert('作成する日程がありません'); return; }
+  if (!confirm(`${dates.length}件の記録を作成しますか？`)) return;
+
+  const src = records.find(r=>r.id===repeatSourceId);
+  dates.forEach(date => {
+    records.push({
+      ...src,
+      id: Date.now().toString() + Math.random().toString(36).substr(2,5),
+      date,
+      report: '',   // 報告はその日に入力
+      status: 'pending',
+      reads: [],
+    });
+  });
+  save();
+  closeModal('repeatModal');
+  renderCalendar();
+  renderMonthKpis();
+  if (selectedDate) renderDayDetail(selectedDate);
+  showToast(`🔁 ${dates.length}件の予定を作成しました`);
+}
+
+
+function openBackupModal() {
+  const recCount = records.length;
+  const clientCount = clients.length;
+  const helperCount = helpers.length;
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+  document.getElementById('backupInfo').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;">
+      <div><div style="font-size:20px;font-weight:800;color:var(--primary);">${clientCount}</div><div style="font-size:11px;color:var(--text-muted);">顧客</div></div>
+      <div><div style="font-size:20px;font-weight:800;color:var(--accent);">${recCount}</div><div style="font-size:11px;color:var(--text-muted);">訪問記録</div></div>
+      <div><div style="font-size:20px;font-weight:800;color:var(--accent-purple);">${helperCount}</div><div style="font-size:11px;color:var(--text-muted);">ヘルパー</div></div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--text-muted);text-align:center;">保存日時：${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}</div>`;
+  document.getElementById('backupModal').classList.add('open');
+}
+
+// ===== 日付同期 =====
+function syncEndDate() {
+  const startDate = document.getElementById('recDate').value;
+  const endDate = document.getElementById('recEndDate');
+  if (startDate) endDate.value = startDate;
+}
+
+// ===== 写真添付 =====
+let recPhotos = [];
+
+function addPhotos(input) {
+  const files = Array.from(input.files);
+  files.forEach(file => {
+    if (file.size > 3 * 1024 * 1024) { showToast('⚠️ 3MB以上の写真はスキップされました'); return; }
+    const reader = new FileReader();
+    reader.onload = e => {
+      recPhotos.push({ data: e.target.result, name: file.name });
+      renderPhotoPreview();
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = '';
+}
+
+function removePhoto(idx) {
+  recPhotos.splice(idx, 1);
+  renderPhotoPreview();
+}
+
+function renderPhotoPreview() {
+  const el = document.getElementById('recPhotoPreview');
+  if (!el) return;
+  el.innerHTML = recPhotos.map((p, i) => `
+    <div style="position:relative;width:80px;height:80px;flex-shrink:0;">
+      <img src="${p.data}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1.5px solid var(--border);cursor:pointer;" onclick="viewPhoto('${p.data}')">
+      <button onclick="removePhoto(${i})" style="position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--accent-red);color:#fff;border:none;font-size:11px;cursor:pointer;line-height:1;">✕</button>
+    </div>`).join('');
+}
+
+function viewPhoto(src) {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;z-index:9999;cursor:pointer;';
+  overlay.innerHTML = `<img src="${src}" style="max-width:95vw;max-height:90vh;border-radius:10px;object-fit:contain;">`;
+  overlay.onclick = () => overlay.remove();
+  document.body.appendChild(overlay);
+}
+
+// ===== BACKUP & RESTORE =====
+function doBackup() {
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+  const data = {
+    version: 1,
+    exportedAt: now.toISOString(),
+    helpers,
+    records,
+    clients,
+    categories,
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `管理簿_${dateStr}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  closeModal('backupModal');
+  showToast('💾 バックアップを保存しました');
+}
+
+function triggerRestore() {
+  if (!confirm('⚠️ 復元すると現在のデータがすべて上書きされます。\nバックアップファイルを選択してください。')) return;
+  document.getElementById('restoreInput').click();
+}
+
+function restoreFromFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.version || !data.helpers || !data.records || !data.clients) {
+        alert('❌ 正しいバックアップファイルではありません');
+        return;
+      }
+      helpers    = data.helpers    || [];
+      records    = data.records    || [];
+      clients    = data.clients    || [];
+      categories = data.categories || ['通院','タクシー','自宅','代行','その他'];
+      save();
+      // 画面をリフレッシュ
+      renderCalendar();
+      renderMonthKpis();
+      refreshHelperLoginOptions();
+      const d = new Date(data.exportedAt);
+      showToast(`📂 復元完了（${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} のデータ）`);
+    } catch(err) {
+      alert('❌ ファイルの読み込みに失敗しました');
+    }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function showToast(msg) {
+  const toast = document.createElement('div');
+  toast.textContent = msg;
+  toast.style.cssText = `
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:#1E293B;color:#fff;padding:12px 22px;border-radius:30px;
+    font-size:14px;font-weight:600;z-index:9999;
+    box-shadow:0 4px 20px rgba(0,0,0,0.3);
+    animation:fadeInUp 0.3s ease;
+  `;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+
+function fmt(n) { return Number(n).toLocaleString('ja-JP'); }
+function fmtDate(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); editingRecordId=null; editingClientId=null; }
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o) o.classList.remove('open'); }));
+</script>
+</body>
+</html>
